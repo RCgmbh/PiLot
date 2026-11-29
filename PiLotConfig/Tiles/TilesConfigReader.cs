@@ -17,7 +17,7 @@ namespace PiLot.Config {
 
 		public const String CONFIGFILENAME = "tileSources.json";
 
-		private string configFilePath = null;
+		private string configDir = null;
 		private Dictionary<String, TileSource> tileSources = null;
 		private static TilesConfigReader instance = null;
 
@@ -31,13 +31,12 @@ namespace PiLot.Config {
 		}
 
 		/// <summary>
-		/// Allows to create a config reader which does not use the config file in the
-		/// application, but any other config file. Can be useful for applications that
-		/// want to access the APIs tile sources.
+		/// Allows to create a config reader by passing the path to the config
+		/// directory.
 		/// </summary>
-		/// <param name="pConfigFilePath">An absolute file path</param>
-		public TilesConfigReader(String pConfigFilePath) {
-			this.configFilePath = pConfigFilePath;
+		/// <param name="pConfigDir">The path to the config directory</param>
+		public TilesConfigReader(String pConfigDir) {
+			this.configDir = pConfigDir;
 			this.ReadTileSources();
 		}
 
@@ -94,13 +93,7 @@ namespace PiLot.Config {
 		/// </summary>
 		private void ReadTileSources() {
 			this.tileSources = new Dictionary<string, TileSource>();
-			String configPath;
-			if(this.configFilePath == null) {
-				String configRoot = ConfigHelper.GetConfigDirectory();
-				configPath = Path.Combine(configRoot, CONFIGFILENAME);
-			} else {
-				configPath = this.configFilePath;
-			}
+			String configPath = Path.Combine(this.configDir ?? ConfigHelper.GetConfigDirectory(), CONFIGFILENAME);
 			List<TileSource> tileSourcesList = null;
 			Logger.Log("TileSources configPath is {0}", configPath, LogLevels.DEBUG);
 			if (File.Exists(configPath)) {

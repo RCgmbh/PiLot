@@ -42,6 +42,13 @@ namespace PiLot.Data.Files {
 		#region public methods
 
 		/// <summary>
+		/// Returns the FileInfo representing one single file. The file might not exist.
+		/// </summary>
+		public FileInfo GetTileFile(TileInfo pTileInfo){
+			return new FileInfo(this.GetLocalTilePath(pTileInfo.TileSource, pTileInfo.Zoom, pTileInfo.X, pTileInfo.Y));
+		}
+
+		/// <summary>
 		/// Saves a tile to disk, if the TileSet is valid and has a LocalPath
 		/// </summary>
 		/// <param name="pImageBytes">The Image Bytes, not null or empty</param>

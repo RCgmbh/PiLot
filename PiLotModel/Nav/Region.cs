@@ -25,5 +25,17 @@ namespace PiLot.Model.Nav {
 		[JsonPropertyName("coordinates")]
 		public List<LatLon> Coordinates { get; set; }
 
+		[JsonPropertyName("downloadTileSources")]
+		public String[] DownloadTileSources { get; set; }
+
+		[JsonPropertyName("downloadMinZoom")]
+		public Int32? DownloadMinZoom { get; set; }
+
+		[JsonPropertyName("downloadMaxZoom")]
+		public Int32? DownloadMaxZoom { get; set; }
+
+		[JsonPropertyName("downloadOutdatedDays")]
+		public Int32? DownloadOutdatedDays { get; set; }
+
 	}
 }
