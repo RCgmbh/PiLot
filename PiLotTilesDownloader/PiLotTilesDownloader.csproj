@@ -17,6 +17,7 @@
     <ProjectReference Include="..\PiLotConfig\PiLotConfig.csproj" />
     <ProjectReference Include="..\PiLotDataFiles\PiLotDataFiles.csproj" />
     <ProjectReference Include="..\PiLotModel\PiLotModel.csproj" />
+	<ProjectReference Include="..\PiLotUtils\PiLotUtils.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -13,6 +13,7 @@ using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -21,15 +22,16 @@ using PiLot.Config;
 using PiLot.Data.Files;
 using PiLot.Model.Nav;
 using PiLot.Model.Tiles;
-using System.Linq;
+using PiLot.Utils.Logger;
 
 namespace PiLot.TilesDownloader {
 	
 	class Program {
 
-		private const Int32 PAUSEMS = 3000;
-		private const Int32 PAUSEZOOMLEVELMS = 10000;
-		private const Int32 PAUSEAFTER = 50;
+		private const Int32 PAUSEMS = 5000;
+		private const Int32 PAUSEAFTER = 200;
+		private const Int32 PAUSEOFFLINEMS = 300000; // 5'
+		private const Int32 PAUSECOMPLETE = 3600000; // 1 h
 		private const Int32 DEFAULTOUTDATEDDAYS = 365;
 		
 		private static Boolean interactiveMode = false;
@@ -52,8 +54,9 @@ namespace PiLot.TilesDownloader {
 				Program.interactiveMode = true;
 				await Program.StartInteractiveSession();
 			} else {
+				Logger.Log("Starting PiLot.TilesDownloader in background mode", LogLevels.INFO);
 				await Program.StartBackgroundSession();
-			}
+			}			
 		}
 
 		private static void Console_CancelKeyPress(object sender, ConsoleCancelEventArgs e) {
@@ -78,7 +81,14 @@ namespace PiLot.TilesDownloader {
 		}
 
 		private static async Task StartBackgroundSession(){
-			await Program.StartTilesDownload(Program.allRegions);
+			if(Program.allRegions.Count > 0){
+				while(true){
+					await Program.StartTilesDownload(Program.allRegions);
+					Thread.Sleep(Program.PAUSECOMPLETE);
+				}				
+			} else {
+				Logger.Log("PiLot.TilesDownloader: no regions found. Exiting.", LogLevels.INFO);
+			}			
 		}
 
 		private static List<Region> AskRegion() {
@@ -136,7 +146,7 @@ namespace PiLot.TilesDownloader {
 		private static void PrepareStats(List<Region> pRegions) {
 			Program.stats = new Dictionary<String, List<Int32>>();
 			foreach(Region aRegion in pRegions) {
-				stats[aRegion.Name] = new List<Int32>() { 0, 0, 0, 0 };
+				Program.stats[aRegion.Name] = new List<Int32>() { 0, 0, 0, 0 };
 			}
 		}
 
@@ -198,7 +208,7 @@ namespace PiLot.TilesDownloader {
                             }
 							Program.lastInfo = $"Done with tileSource {tileSource.Name}, zoom level {z}.";
 							Program.ShowStats();
-							Thread.Sleep(Program.PAUSEZOOMLEVELMS);
+							Program.LogZoomLevelDone(pRegion, tileSource, z);
                         }
                     } else {
                         Program.lastError = $"TileSource {pRegion.DownloadTileSources[i]} not found.";
@@ -235,11 +245,24 @@ namespace PiLot.TilesDownloader {
 				} else {
 					Program.lastError = $"{response.StatusCode}: {url}";
 				}
-			} catch (Exception ex){
+			} catch(HttpRequestException ex){
+				Logger.Log("PiLot.TilesDownloader: System seems to be offline. Waiting.", LogLevels.INFO);
+				Thread.Sleep(Program.PAUSEOFFLINEMS);
+			}
+			catch (Exception ex){
 				Program.lastError = ex.Message;
 				result = false;
 			}
 			return result;
+		}
+
+		private static void LogZoomLevelDone(Region pRegion, TileSource pTileSource, Int32 pZoomLevel){
+			if(!Program.interactiveMode){
+				List<Int32> regionStats = Program.stats[pRegion.Name];
+				Logger.Log($"PiLot.TilesDownloader: Region {pRegion.Name}, TileSource {pTileSource.Name}, Zoom level {pZoomLevel} done.", LogLevels.INFO);
+				Logger.Log($"PiLot.TilesDownloader: {regionStats[0]} missing, {regionStats[1]} outdated, {regionStats[2]} up-to-date, {regionStats[3]} errors", LogLevels.INFO);
+				regionStats = new List<Int32>() { 0, 0, 0, 0 };
+			}		
 		}
 
 		private static void ShowStats() {
