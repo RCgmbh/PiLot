@@ -84,6 +84,7 @@ namespace PiLot.TilesDownloader {
 			if(Program.allRegions.Count > 0){
 				while(true){
 					await Program.StartTilesDownload(Program.allRegions);
+					Program.LogAllDone();
 					Thread.Sleep(Program.PAUSECOMPLETE);
 				}				
 			} else {
@@ -119,10 +120,19 @@ namespace PiLot.TilesDownloader {
 		}
 
 		private static void Initialize(){
+			Program.InitializeLogging();
 			Program.LoadTileSources();
 			Program.LoadRegions();
 			Program.tileDataConnector = TileDataConnector.Instance;
 			Program.PrepareHttpClient();
+		}
+
+		private static void InitializeLogging() {
+			String configLogLevel = ConfigurationManager.AppSettings["logLevel"];
+			LogLevels logLevel = LogLevels.ERROR;
+			Enum.TryParse<LogLevels>(configLogLevel, out logLevel);
+			String logfilePath = ConfigurationManager.AppSettings["logfilePath"];
+			Logger.SetupLogging(logfilePath, logLevel);
 		}
 
 		private static void LoadTileSources() {
@@ -262,6 +272,12 @@ namespace PiLot.TilesDownloader {
 				Logger.Log($"PiLot.TilesDownloader: Region {pRegion.Name}, TileSource {pTileSource.Name}, Zoom level {pZoomLevel} done.", LogLevels.INFO);
 				Logger.Log($"PiLot.TilesDownloader: {regionStats[0]} missing, {regionStats[1]} outdated, {regionStats[2]} up-to-date, {regionStats[3]} errors", LogLevels.INFO);
 				regionStats = new List<Int32>() { 0, 0, 0, 0 };
+			}		
+		}
+
+		private static void LogAllDone(){
+			if(!Program.interactiveMode){
+				Logger.Log($"PiLot.TilesDownloader: Done. Pausing for a while.", LogLevels.INFO);
 			}		
 		}
 

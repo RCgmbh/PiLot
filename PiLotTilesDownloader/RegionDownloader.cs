@@ -23,8 +23,8 @@ namespace PiLot.TilesDownloader {
             Int32 maxX = Math.Min(n - 1, (Int32)Math.Ceiling(bbox.MaxX));
             Int32 minY = Math.Max(0, (Int32)Math.Floor(bbox.MinY));
             Int32 maxY = Math.Min(n - 1, (Int32)Math.Ceiling(bbox.MaxY));
-            for (Int32 y = minY; y <= maxY; y++) {
-                for (Int32 x = minX; x <= maxX; x++) {
+            for (Int32 x = minX; x <= maxX; x++) {
+				for (Int32 y = minY; y <= maxY; y++) {
                     Envelope tileEnvelope = new Envelope(x, x + 1, y, y + 1);
                     var tileGeometry = RegionDownloader.geometryFactory.ToGeometry(tileEnvelope);
                     if (prepared.Intersects(tileGeometry)) {
