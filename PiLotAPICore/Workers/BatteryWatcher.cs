@@ -38,7 +38,7 @@ namespace PiLot.API.Workers {
 			String configValue = ConfigurationManager.AppSettings["enableBatteryWatcher"];
 			if (!String.IsNullOrEmpty(configValue)) {
 				if(Boolean.TryParse(configValue, out Boolean enableBatteryWatcher)) {
-					result = true;
+					result = enableBatteryWatcher;
 				}
 			}
 			return result;
