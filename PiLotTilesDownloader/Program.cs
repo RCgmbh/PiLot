@@ -22,26 +22,25 @@ using PiLot.Config;
 using PiLot.Data.Files;
 using PiLot.Model.Nav;
 using PiLot.Model.Tiles;
-using PiLot.Utils.Logger;
 
 namespace PiLot.TilesDownloader {
 	
 	class Program {
 
+		private enum LocalTileState {Missing, Outdated, Uptodate}
+		
 		private const Int32 PAUSEMS = 5000;
 		private const Int32 PAUSEAFTER = 200;
 		private const Int32 PAUSEOFFLINEMS = 300000; // 5'
 		private const Int32 PAUSECOMPLETE = 3600000; // 1 h
 		private const Int32 DEFAULTOUTDATEDDAYS = 365;
-		
-		private static Boolean interactiveMode = false;
+
+		private static IOutput output;
 		private static List<TileSource> allTileSources;
 		private static List<Region> allRegions;
 		private static TileDataConnector tileDataConnector;
 		private static HttpClient httpClient;
-		private static Dictionary<String, List<Int32>> stats;
-		private static String lastError;
-		private static String lastInfo;
+		private static Int32 downloadCounter = 0;
 
 		/// <summary>
 		/// Usage for interactive mode: dotnet PiLot.TilesDownloader.dll -i
@@ -50,45 +49,46 @@ namespace PiLot.TilesDownloader {
 		static async Task Main(string[] args) {
 			Program.Initialize();
 			List<String> argsList = args.ToList();
-			if (argsList.Any(a => a == "-i")) {
-				Program.interactiveMode = true;
+			Boolean interactive = argsList.Any(a => a == "-i");
+			if (interactive) {
+				Program.output = new ConsoleOutput();
+			} else {
+				Program.output = new LogOutput();
+			}
+			Program.output.ApplicationStarted();
+			if (interactive) {
 				await Program.StartInteractiveSession();
 			} else {
-				Logger.Log("Starting PiLot.TilesDownloader in background mode", LogLevels.INFO);
 				await Program.StartBackgroundSession();
-			}			
+			}
 		}
 
-		private static void Console_CancelKeyPress(object sender, ConsoleCancelEventArgs e) {
-			Program.CleanupConsole();
+		private static void HandleOffline(){
+			Thread.Sleep(Program.PAUSEOFFLINEMS);
 		}
 
-		private static void CleanupConsole() {
-			Console.CursorVisible = true;
+		private static void HandleTileDownloaded(){
+			Program.downloadCounter ++;
+			if(Program.downloadCounter > PAUSEAFTER){
+				Program.output.GeneralInfo("Pausing download");
+				Thread.Sleep(Program.PAUSEMS);
+				Program.downloadCounter = 0;
+			}
 		}
 
 		private static async Task StartInteractiveSession(){
-			Console.Clear();
 			List<Region> regions = Program.AskRegion();
-			Console.CursorVisible = false;
-			Console.Clear();
-			Console.CancelKeyPress += Console_CancelKeyPress;
 			await Program.StartTilesDownload(regions);
-			Console.Write("Done. ");
-			Console.Write("Hit any key to quit.\n");
-			Console.ReadKey();
-			Program.CleanupConsole();
 		}
 
 		private static async Task StartBackgroundSession(){
 			if(Program.allRegions.Count > 0){
 				while(true){
 					await Program.StartTilesDownload(Program.allRegions);
-					Program.LogAllDone();
 					Thread.Sleep(Program.PAUSECOMPLETE);
 				}				
 			} else {
-				Logger.Log("PiLot.TilesDownloader: no regions found. Exiting.", LogLevels.INFO);
+				Program.output.GeneralInfo("PiLot.TilesDownloader: no regions found. Exiting.");
 			}			
 		}
 
@@ -120,20 +120,11 @@ namespace PiLot.TilesDownloader {
 		}
 
 		private static void Initialize(){
-			Program.InitializeLogging();
 			Program.LoadTileSources();
 			Program.LoadRegions();
 			Program.tileDataConnector = TileDataConnector.Instance;
 			Program.PrepareHttpClient();
-		}
-
-		private static void InitializeLogging() {
-			String configLogLevel = ConfigurationManager.AppSettings["logLevel"];
-			LogLevels logLevel = LogLevels.ERROR;
-			Enum.TryParse<LogLevels>(configLogLevel, out logLevel);
-			String logfilePath = ConfigurationManager.AppSettings["logfilePath"];
-			Logger.SetupLogging(logfilePath, logLevel);
-		}
+		}		
 
 		private static void LoadTileSources() {
 			String configDir = ConfigurationManager.AppSettings["configDir"];
@@ -148,17 +139,12 @@ namespace PiLot.TilesDownloader {
 		}
 
 		private static async Task StartTilesDownload(List<Region> pRegions) {
-			Program.PrepareStats(pRegions);
-			Program.ShowStats();
-			await Program.DownloadTiles(pRegions);
-		}
-
-		private static void PrepareStats(List<Region> pRegions) {
-			Program.stats = new Dictionary<String, List<Int32>>();
-			foreach(Region aRegion in pRegions) {
-				Program.stats[aRegion.Name] = new List<Int32>() { 0, 0, 0, 0 };
-			}
-		}
+			Program.output.DownloadStarted(pRegions);
+			foreach(Region aRegion in pRegions){
+				await Program.ProcessRegion(aRegion);				
+			}	
+			Program.output.DownloadEnded();
+		}		
 
 		private static void PrepareHttpClient() {
 			Program.httpClient = new HttpClient();
@@ -168,70 +154,59 @@ namespace PiLot.TilesDownloader {
 			Program.httpClient.DefaultRequestHeaders.Add("User-Agent", "PiLot map tiles download service. See github.com/RCgmbh.");
 		}
 
-		
-		private static async Task DownloadTiles(List<Region> pRegions) {
-			foreach(Region aRegion in pRegions){
-				Int32 outdatedDays = aRegion.DownloadOutdatedDays ?? Program.DEFAULTOUTDATEDDAYS;
-				DateTime maxChangeDate = DateTime.UtcNow.AddDays(outdatedDays * -1);
-				Int32 pauseCounter = 0;
-				Boolean doDownload, success;
-				foreach(TileInfo aTileInfo in Program.ProcessRegion(aRegion)) {
-					FileInfo fileInfo = Program.tileDataConnector.GetTileFile(aTileInfo);
-					if(fileInfo.Exists){
-						if (fileInfo.LastWriteTimeUtc < maxChangeDate) {
-							doDownload = true;
-							Program.stats[aRegion.Name][1]++;
-						} else {
-							doDownload = false;
-							Program.stats[aRegion.Name][2]++;
-						}
-					} else {
-						doDownload = true;
-						Program.stats[aRegion.Name][0]++;
-					}
-					if(doDownload){
-						success = await Program.DownloadTile(aTileInfo);
-						if (!success) {
-							Program.stats[aRegion.Name][3]++;
-						} 
-						pauseCounter++;
-						if (pauseCounter >= PAUSEAFTER) {
-							pauseCounter = 0;
-							Thread.Sleep(Program.PAUSEMS);
-						}
-					}
-					Program.ShowStats();
-				}
-			}			
-		}
-
-		private static IEnumerable<TileInfo> ProcessRegion(Region pRegion){
+		private static async Task ProcessRegion(Region pRegion){
+			Program.output.RegionDownloadStarted(pRegion);
             if(pRegion.DownloadTileSources != null){
                 for(Int32 i = 0; i < pRegion.DownloadTileSources.Length; i++){
+					Int32 outdatedDays = pRegion.DownloadOutdatedDays ?? Program.DEFAULTOUTDATEDDAYS;
                     TileSource tileSource = Program.allTileSources.FirstOrDefault(t => t.Name == pRegion.DownloadTileSources[i]);
                     if(tileSource != null){
+						Program.output.TileSourceDownloadStarted(pRegion, tileSource);
                         Int32 minZoom = pRegion.DownloadMinZoom ?? tileSource.MinZoom;
                         Int32 maxZoom = pRegion.DownloadMaxZoom ?? tileSource.MaxZoom;
                         for(Int32 z = minZoom; z <= maxZoom; z++){
-                            foreach(TileInfo aTileInfo in RegionDownloader.GetTiles(pRegion, tileSource, z)){
-                                yield return aTileInfo;
+                            Program.output.ZoomLevelDownloadStarted(pRegion, tileSource, z);
+							foreach(TileInfo aTileInfo in RegionTilesEnumerator.GetTiles(pRegion, tileSource, z)){
+                                await Program.ProcessTile(aTileInfo, outdatedDays);
                             }
-							Program.lastInfo = $"Done with tileSource {tileSource.Name}, zoom level {z}.";
-							Program.ShowStats();
-							Program.LogZoomLevelDone(pRegion, tileSource, z);
+							Program.output.ZoomLevelDownloadEnded(pRegion, tileSource, z);
                         }
+						Program.output.TileSourceDownloadEnded(pRegion, tileSource);
                     } else {
-                        Program.lastError = $"TileSource {pRegion.DownloadTileSources[i]} not found.";
-						Program.ShowStats();
+                        Program.output.GeneralError($"TileSource {pRegion.DownloadTileSources[i]} not found.");
                     }
-					Program.lastInfo = $"Done with tileSource {tileSource.Name}.";
-					Program.ShowStats();
                 }
-            } else {
-                Program.lastError = $"No TileSources defined for Region {pRegion.Name}.";
-				Program.ShowStats();
-            }
+            } 
+			Program.output.RegionDownloadEnded(pRegion);
         }
+
+		private static async Task ProcessTile(TileInfo pTile, Int32 pOutdatedDays) {
+			LocalTileState tileState;
+			FileInfo fileInfo = Program.tileDataConnector.GetTileFile(pTile);
+			Double? fileAgeDays = null;
+			if(fileInfo.Exists){
+				fileAgeDays = (DateTime.UtcNow - fileInfo.LastWriteTimeUtc).TotalDays;
+				if (fileAgeDays > pOutdatedDays) {
+					tileState = LocalTileState.Outdated;
+				} else {
+					tileState = LocalTileState.Uptodate;
+				}
+			} else {
+				fileAgeDays = null;
+				tileState = LocalTileState.Missing;
+			}
+			if(tileState == LocalTileState.Missing || tileState == LocalTileState.Outdated){
+				Boolean success = await Program.DownloadTile(pTile);
+				if (success) {
+					Program.HandleTileDownloaded();
+					Program.output.TileDownloadCompleted(pTile, fileAgeDays);
+				} else {
+					Program.output.TileDownloadError(pTile, fileAgeDays);
+				}
+			} else {
+				Program.output.TileUpToDate(pTile, fileAgeDays.Value);
+			}
+		}
 
 		private static async Task<Boolean> DownloadTile(TileInfo pTile) {
 			Boolean result = false;
@@ -242,78 +217,28 @@ namespace PiLot.TilesDownloader {
 				.Replace("{y}", pTile.Y.ToString())
 			;
 			try{
+				Program.output.TileDownloadStarted(url);
 				HttpResponseMessage response = await Program.httpClient.GetAsync(url);
 				if (response.StatusCode == System.Net.HttpStatusCode.OK) {
 					Byte[] bytes = await response.Content.ReadAsByteArrayAsync();
 					TileDataConnector.SaveResults saveResult = Program.tileDataConnector.SaveTile(bytes, pTile);
 					if (saveResult == TileDataConnector.SaveResults.Ok) {
-						Program.lastInfo = $"{url} downloaded";
 						result = true;
 					} else {
-						Program.lastError = ($"Error saving tile. Result: {saveResult}, url: {url}");
+						Program.output.GeneralError($"Error saving tile. Result: {saveResult}, url: {url}");
 					}
 				} else {
-					Program.lastError = $"{response.StatusCode}: {url}";
+					Program.output.GeneralError($"{response.StatusCode}: {url}");
 				}
 			} catch(HttpRequestException ex){
-				Logger.Log("PiLot.TilesDownloader: System seems to be offline. Waiting.", LogLevels.INFO);
-				Thread.Sleep(Program.PAUSEOFFLINEMS);
+				Program.output.GeneralInfo("PiLot.TilesDownloader: System seems to be offline. Waiting.");
+				Program.HandleOffline();
 			}
 			catch (Exception ex){
-				Program.lastError = ex.Message;
+				Program.output.GeneralError(ex.Message);
 				result = false;
 			}
 			return result;
-		}
-
-		private static void LogZoomLevelDone(Region pRegion, TileSource pTileSource, Int32 pZoomLevel){
-			if(!Program.interactiveMode){
-				List<Int32> regionStats = Program.stats[pRegion.Name];
-				Logger.Log($"PiLot.TilesDownloader: Region {pRegion.Name}, TileSource {pTileSource.Name}, Zoom level {pZoomLevel} done.", LogLevels.INFO);
-				Logger.Log($"PiLot.TilesDownloader: {regionStats[0]} missing, {regionStats[1]} outdated, {regionStats[2]} up-to-date, {regionStats[3]} errors", LogLevels.INFO);
-				regionStats = new List<Int32>() { 0, 0, 0, 0 };
-			}		
-		}
-
-		private static void LogAllDone(){
-			if(!Program.interactiveMode){
-				Logger.Log($"PiLot.TilesDownloader: Done. Pausing for a while.", LogLevels.INFO);
-			}		
-		}
-
-		private static void ShowStats() {
-			if(Program.interactiveMode){
-				Console.SetCursorPosition(0, 0);
-				Console.WriteLine("Downloading Tiles");
-				Console.WriteLine("┌──────────────────────┬────────────┬────────────┬────────────┬────────────┐");
-				Console.WriteLine("│ Region               │ missing    │ outdated   │ up-to-date │ error      │");
-				Console.WriteLine("├──────────────────────┼────────────┼────────────┼────────────┼────────────┤");
-				String name;
-				String missing, outdated, uptodate, error;
-				foreach(KeyValuePair<String, List<Int32>> anItem in Program.stats) {
-					name = String.Format("{0, -20}", anItem.Key);
-					missing = String.Format("{0, 10}", anItem.Value[0]);
-					outdated = String.Format("{0, 10}", anItem.Value[1]);
-					uptodate = String.Format("{0, 10}", anItem.Value[2]);
-					error = String.Format("{0, 10}", anItem.Value[3]);
-					Console.WriteLine($"│ {name} │ {missing} │ {outdated} │ {uptodate} │ {error} │");
-				}
-				Console.WriteLine("└──────────────────────┴────────────┴────────────┴────────────┴────────────┘");
-				Console.WriteLine();
-				String formatString = $"{{0, -{Console.WindowWidth}}}";
-				Console.WriteLine(String.Format(formatString, Program.lastInfo).Substring(0, Console.WindowWidth));
-				Program.WriteError(String.Format(formatString, Program.lastError ?? "").Substring(0, Console.WindowWidth));
-				Console.WriteLine();
-			}
-		}
-
-		private static void WriteError(String pMessage) {
-			if(Program.interactiveMode){
-				ConsoleColor defaultColor = Console.ForegroundColor;
-				Console.ForegroundColor = ConsoleColor.Red;
-				Console.WriteLine(pMessage);
-				Console.ForegroundColor = defaultColor;
-			}
 		}
 	}
 }

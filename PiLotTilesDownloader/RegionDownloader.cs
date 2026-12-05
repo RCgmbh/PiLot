@@ -10,12 +10,12 @@ using PiLot.Model.Nav;
 
 namespace PiLot.TilesDownloader {
 	
-	public static class RegionDownloader {
+	public static class RegionTilesEnumerator {
         
         private static GeometryFactory geometryFactory = new GeometryFactory();
 
         internal static IEnumerable<TileInfo> GetTiles(Region pRegion, TileSource pTileSource, Int32 pZoom) {
-            Polygon regionPolygon = RegionDownloader.BuildRegionPolygon(pRegion.Coordinates, pZoom);
+            Polygon regionPolygon = RegionTilesEnumerator.BuildRegionPolygon(pRegion.Coordinates, pZoom);
             var prepared = PreparedGeometryFactory.Prepare(regionPolygon);
             Envelope bbox = regionPolygon.EnvelopeInternal;
             Int32 n = 1 << pZoom;
@@ -26,7 +26,7 @@ namespace PiLot.TilesDownloader {
             for (Int32 x = minX; x <= maxX; x++) {
 				for (Int32 y = minY; y <= maxY; y++) {
                     Envelope tileEnvelope = new Envelope(x, x + 1, y, y + 1);
-                    var tileGeometry = RegionDownloader.geometryFactory.ToGeometry(tileEnvelope);
+                    var tileGeometry = RegionTilesEnumerator.geometryFactory.ToGeometry(tileEnvelope);
                     if (prepared.Intersects(tileGeometry)) {
                         yield return new TileInfo(pTileSource, pZoom, x, y);
                     } 
@@ -51,7 +51,7 @@ namespace PiLot.TilesDownloader {
             if (!coordinates.First().Equals2D(coordinates.Last())) {
                 coordinates.Add(coordinates.First());
             }
-            return RegionDownloader.geometryFactory.CreatePolygon(coordinates.ToArray());
+            return RegionTilesEnumerator.geometryFactory.CreatePolygon(coordinates.ToArray());
         }
     }
 }
