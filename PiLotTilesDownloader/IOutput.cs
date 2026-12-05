@@ -21,6 +21,7 @@ namespace PiLot.TilesDownloader {
         void TileDownloadCompleted (TileInfo pTile, Double? pTileAge);
         void TileUpToDate(TileInfo pTile, Double pTileAge);
         void TileDownloadError (TileInfo pTile, Double? pTileAge);
+        void TileDownloadPaused(){}
         void GeneralInfo (String pMessage);
         void GeneralError (String pMessage);
 

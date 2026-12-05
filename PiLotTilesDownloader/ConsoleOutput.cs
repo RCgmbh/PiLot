@@ -8,7 +8,7 @@ namespace PiLot.TilesDownloader {
 
 	public class ConsoleOutput: IOutput{
 		
-		private Dictionary<String, List<Int32>> stats;
+		private Dictionary<String, TilesCounter> stats;
 		private String lastError;
 		private String lastInfo;
 		private string lastStatus;
@@ -76,22 +76,27 @@ namespace PiLot.TilesDownloader {
 
 		public void TileDownloadCompleted (TileInfo pTile, Double? pTileAge){
 			if(pTileAge == null){
-				this.stats[this.currentRegion.Name][0] ++;
+				this.stats[this.currentRegion.Name].AddMissing();
 			} else {
-				this.stats[this.currentRegion.Name][1] ++;
+				this.stats[this.currentRegion.Name].AddOutdated(pTileAge.Value);
 			}
 			this.ShowStats();
 		}
 		
 		public void TileUpToDate(TileInfo pTile, Double pTileAge){
-			this.stats[this.currentRegion.Name][2] ++;
+			this.stats[this.currentRegion.Name].AddUpToDate(pTileAge);
 			this.ShowStats();
 		}
 
 		public void TileDownloadError (TileInfo pTile, Double? pTileAge){
-			this.stats[this.currentRegion.Name][3] ++;
+			this.stats[this.currentRegion.Name].AddError(pTileAge);
 			this.ShowStats();
 		}
+        
+        public void TileDownloadPaused(){
+            this.lastInfo = "Pausing download";
+            this.ShowStats();
+        }
 
 		public void GeneralInfo (String pMessage){
 			this.lastInfo = pMessage;
@@ -111,33 +116,31 @@ namespace PiLot.TilesDownloader {
 			Console.CursorVisible = true;
 		}
 
-		/// <summary>
-		/// Fills this.stats. Key = region.Name, Value = [missing, outdated, uptodate, error]
-		/// </summary>
 		private void PrepareStats(List<Region> pRegions) {
-			this.stats = new Dictionary<String, List<Int32>>();
+			this.stats = new Dictionary<String, TilesCounter>();
 			foreach(Region aRegion in pRegions) {
-				this.stats[aRegion.Name] = new List<Int32>() { 0, 0, 0, 0 };
+				this.stats[aRegion.Name] = new TilesCounter();
 			}
 		}
 
 		private void ShowStats() {
 			Console.SetCursorPosition(0, 0);
 			Console.WriteLine(this.GetFullLine(this.lastStatus ?? ""));
-			Console.WriteLine("┌──────────────────────┬────────────┬────────────┬────────────┬────────────┐");
-			Console.WriteLine("│ Region               │ missing    │ outdated   │ up-to-date │ error      │");
-			Console.WriteLine("├──────────────────────┼────────────┼────────────┼────────────┼────────────┤");
+			Console.WriteLine("┌──────────────────────┬────────────┬────────────┬────────────┬────────────┬────────────┐");
+			Console.WriteLine("│ Region               │ missing    │ outdated   │ up-to-date │ error      │ avg age d  │");
+			Console.WriteLine("├──────────────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤");
 			String name;
-			String missing, outdated, uptodate, error;
-			foreach(KeyValuePair<String, List<Int32>> anItem in this.stats) {
+			String missing, outdated, uptodate, error, avgAge;
+			foreach(KeyValuePair<String, TilesCounter> anItem in this.stats) {
 				name = String.Format("{0, -20}", anItem.Key);
-				missing = String.Format("{0, 10}", anItem.Value[0]);
-				outdated = String.Format("{0, 10}", anItem.Value[1]);
-				uptodate = String.Format("{0, 10}", anItem.Value[2]);
-				error = String.Format("{0, 10}", anItem.Value[3]);
-				Console.WriteLine($"│ {name} │ {missing} │ {outdated} │ {uptodate} │ {error} │");
+				missing = String.Format("{0, 10}", anItem.Value.Missing);
+				outdated = String.Format("{0, 10}", anItem.Value.Outdated);
+				uptodate = String.Format("{0, 10}", anItem.Value.UpToDate);
+				error = String.Format("{0, 10}", anItem.Value.Error);
+                avgAge = String.Format("{0, 10:F1}", anItem.Value.AverageAge);
+				Console.WriteLine($"│ {name} │ {missing} │ {outdated} │ {uptodate} │ {error} │ {avgAge} │");
 			}
-			Console.WriteLine("└──────────────────────┴────────────┴────────────┴────────────┴────────────┘");
+			Console.WriteLine("└──────────────────────┴────────────┴────────────┴────────────┴────────────┴────────────┘");
 			Console.WriteLine();
 			String formatString = $"{{0, -{Console.WindowWidth}}}";
 			Console.WriteLine(this.GetFullLine(this.lastInfo ?? ""));

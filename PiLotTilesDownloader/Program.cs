@@ -28,6 +28,8 @@ namespace PiLot.TilesDownloader {
 	class Program {
 
 		private enum LocalTileState {Missing, Outdated, Uptodate}
+
+		private enum DownloadResult {Ok, Error, Offline}
 		
 		private const Int32 PAUSEMS = 5000;
 		private const Int32 PAUSEAFTER = 200;
@@ -69,10 +71,10 @@ namespace PiLot.TilesDownloader {
 
 		private static void HandleTileDownloaded(){
 			Program.downloadCounter ++;
-			if(Program.downloadCounter > PAUSEAFTER){
-				Program.output.GeneralInfo("Pausing download");
-				Thread.Sleep(Program.PAUSEMS);
+			if(Program.downloadCounter >= PAUSEAFTER){
 				Program.downloadCounter = 0;
+				Program.output.TileDownloadPaused();
+				Thread.Sleep(Program.PAUSEMS);
 			}
 		}
 
@@ -196,11 +198,11 @@ namespace PiLot.TilesDownloader {
 				tileState = LocalTileState.Missing;
 			}
 			if(tileState == LocalTileState.Missing || tileState == LocalTileState.Outdated){
-				Boolean success = await Program.DownloadTile(pTile);
-				if (success) {
-					Program.HandleTileDownloaded();
+				DownloadResult downloadResult = await Program.DownloadTile(pTile);
+				if (downloadResult == DownloadResult.Ok) {
 					Program.output.TileDownloadCompleted(pTile, fileAgeDays);
-				} else {
+					Program.HandleTileDownloaded();
+				} else if (downloadResult == DownloadResult.Error) {
 					Program.output.TileDownloadError(pTile, fileAgeDays);
 				}
 			} else {
@@ -208,8 +210,8 @@ namespace PiLot.TilesDownloader {
 			}
 		}
 
-		private static async Task<Boolean> DownloadTile(TileInfo pTile) {
-			Boolean result = false;
+		private static async Task<DownloadResult> DownloadTile(TileInfo pTile) {
+			DownloadResult result;
 			String url = pTile.TileSource.OnlineUrl
 				.Replace("{s}", "a")
 				.Replace("{z}", pTile.Zoom.ToString())
@@ -223,20 +225,23 @@ namespace PiLot.TilesDownloader {
 					Byte[] bytes = await response.Content.ReadAsByteArrayAsync();
 					TileDataConnector.SaveResults saveResult = Program.tileDataConnector.SaveTile(bytes, pTile);
 					if (saveResult == TileDataConnector.SaveResults.Ok) {
-						result = true;
+						result = DownloadResult.Ok;
 					} else {
+						result = DownloadResult.Error;
 						Program.output.GeneralError($"Error saving tile. Result: {saveResult}, url: {url}");
 					}
 				} else {
+					result = DownloadResult.Error;
 					Program.output.GeneralError($"{response.StatusCode}: {url}");
 				}
 			} catch(HttpRequestException ex){
+				result = DownloadResult.Offline;
 				Program.output.GeneralInfo("PiLot.TilesDownloader: System seems to be offline. Waiting.");
 				Program.HandleOffline();
 			}
 			catch (Exception ex){
+				result = DownloadResult.Error;
 				Program.output.GeneralError(ex.Message);
-				result = false;
 			}
 			return result;
 		}

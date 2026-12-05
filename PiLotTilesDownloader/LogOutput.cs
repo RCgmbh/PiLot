@@ -8,49 +8,101 @@ using PiLot.Utils.Logger;
 
 namespace PiLot.TilesDownloader {
 
-    public class LogOutput: IOutput{
+	public class LogOutput: IOutput{
 
-        public void ApplicationStarted(){
-            this.InitializeLogging();
-            Logger.Log("Starting PiLot.TilesDownloader in background mode", LogLevels.INFO);
-        }
+		private TilesCounter totalTilesCounter;
+		private TilesCounter regionTilesCounter;
+		private TilesCounter tileSourceTilesCounter;
+		private TilesCounter zoomLevelTilesCounter;
 
-        public void DownloadStarted(List<Region> pRegions){}
+		public void ApplicationStarted(){
+			this.totalTilesCounter = new TilesCounter();
+			this.regionTilesCounter = new TilesCounter();
+			this.tileSourceTilesCounter = new TilesCounter();
+			this.zoomLevelTilesCounter = new TilesCounter();
+			this.InitializeLogging();
+			this.LogInfo("Starting in background mode");
+		}
 
-        public void DownloadEnded(){}
+		public void DownloadStarted(List<Region> pRegions){ }
 
-        public void RegionDownloadStarted (Region pRegion){}
+		public void DownloadEnded(){
+			this.LogInfo("All downloads completed");
+			this.LogInfo($"Missing: {this.totalTilesCounter.Missing}, outdated: {this.totalTilesCounter.Outdated}, up-to-date: {this.totalTilesCounter.UpToDate}, errors: {this.totalTilesCounter.Error}");
+			this.LogInfo($"Avg tile age: {this.totalTilesCounter.AverageAge:F1} days");
+			this.totalTilesCounter.Reset();
+		}   
 
-        public void RegionDownloadEnded (Region pRegion){}
+		public void RegionDownloadStarted (Region pRegion){
+			this.LogInfo($"Starting region {pRegion.Name}");
+		}
 
-        public void TileSourceDownloadStarted (Region pRegion, TileSource pTileSource){}
+		public void RegionDownloadEnded (Region pRegion){
+			this.LogInfo($"{pRegion.Name} completed");
+			this.LogInfo($"Missing: {this.regionTilesCounter.Missing}, outdated: {this.regionTilesCounter.Outdated}, up-to-date: {this.regionTilesCounter.UpToDate}, errors: {this.totalTilesCounter.Error}");
+			this.LogInfo($"Avg tile age: {this.regionTilesCounter.AverageAge:F1} days");
+			this.regionTilesCounter.Reset();
+		}
 
-        public void TileSourceDownloadEnded (Region pRegion, TileSource pTileSource){}
+		public void TileSourceDownloadStarted (Region pRegion, TileSource pTileSource){}
 
-        public void ZoomLevelDownloadStarted (Region pRegion, TileSource pTileSource, Int32 pZoom){}
+		public void TileSourceDownloadEnded (Region pRegion, TileSource pTileSource){
+			this.LogInfo($"{pRegion.Name} → {pTileSource.Name} completed");
+			this.LogInfo($"Missing: {this.tileSourceTilesCounter.Missing}, outdated: {this.tileSourceTilesCounter.Outdated}, up-to-date: {this.tileSourceTilesCounter.UpToDate}, errors: {this.totalTilesCounter.Error}");
+			this.LogInfo($"Avg tile age: {this.tileSourceTilesCounter.AverageAge:F1} days");
+			this.tileSourceTilesCounter.Reset();
+		}
 
-        public void ZoomLevelDownloadEnded (Region pRegion, TileSource pTileSource, Int32 pZoom){
-           // Logger.Log($"PiLot.TilesDownloader: Region {pRegion.Name}, TileSource {pTileSource.Name}, Zoom level {pZoomLevel} done.", LogLevels.INFO);
-           // Logger.Log($"PiLot.TilesDownloader: {regionStats[0]} missing, {regionStats[1]} outdated, {regionStats[2]} up-to-date, {regionStats[3]} errors", LogLevels.INFO);	
-        }
+		public void ZoomLevelDownloadStarted (Region pRegion, TileSource pTileSource, Int32 pZoom){}
 
-        public void TileDownloadStarted (String pUrl){}
+		public void ZoomLevelDownloadEnded (Region pRegion, TileSource pTileSource, Int32 pZoom){
+			this.LogInfo($"{pRegion.Name} → {pTileSource.Name} → {pZoom} completed");
+			this.LogInfo($"Missing: {this.zoomLevelTilesCounter.Missing}, outdated: {this.zoomLevelTilesCounter.Outdated}, up-to-date: {this.zoomLevelTilesCounter.UpToDate}, errors: {this.totalTilesCounter.Error}");
+			this.LogInfo($"Avg tile age: {this.zoomLevelTilesCounter.AverageAge:F1} days");
+			this.zoomLevelTilesCounter.Reset();
+		}
 
-        public void TileDownloadCompleted (TileInfo pTile, Double? pTileAge){}
-        
-        public void TileUpToDate(TileInfo pTile, Double pTileAge){ }
-        
-        public void TileDownloadError (TileInfo pTile, Double? pTileAge){}
+		public void TileDownloadStarted (String pUrl){}
 
-        public void GeneralInfo (String pMessage){
+		public void TileDownloadCompleted (TileInfo pTile, Double? pTileAge){
+			if(pTileAge == null){
+				this.totalTilesCounter.AddMissing();
+				this.regionTilesCounter.AddMissing();
+				this.tileSourceTilesCounter.AddMissing();
+				this.zoomLevelTilesCounter.AddMissing();
+			} else {
+				this.totalTilesCounter.AddOutdated(pTileAge.Value);
+				this.regionTilesCounter.AddOutdated(pTileAge.Value);
+				this.tileSourceTilesCounter.AddOutdated(pTileAge.Value);
+				this.zoomLevelTilesCounter.AddOutdated(pTileAge.Value);
+			}
+		}
+		
+		public void TileUpToDate(TileInfo pTile, Double pTileAge){
+			this.totalTilesCounter.AddUpToDate(pTileAge);
+			this.regionTilesCounter.AddUpToDate(pTileAge);
+			this.tileSourceTilesCounter.AddUpToDate(pTileAge);
+			this.zoomLevelTilesCounter.AddUpToDate(pTileAge);
+		}
+		
+		public void TileDownloadError (TileInfo pTile, Double? pTileAge){
+			this.totalTilesCounter.AddError(pTileAge);
+			this.regionTilesCounter.AddError(pTileAge);
+			this.tileSourceTilesCounter.AddError(pTileAge);
+			this.zoomLevelTilesCounter.AddError(pTileAge);
+		}
 
-        }
+        public void TileDownloadPaused(){}
 
-        public void GeneralError (String pMessage){
-            
-        }
+		public void GeneralInfo (String pMessage){
+			this.LogInfo(pMessage);
+		}
 
-        private void InitializeLogging() {
+		public void GeneralError (String pMessage){
+			Logger.Log($"PiLot.TilesDownloader: {pMessage}", LogLevels.ERROR);
+		}
+
+		private void InitializeLogging() {
 			String configLogLevel = ConfigurationManager.AppSettings["logLevel"];
 			LogLevels logLevel = LogLevels.ERROR;
 			Enum.TryParse<LogLevels>(configLogLevel, out logLevel);
@@ -58,5 +110,8 @@ namespace PiLot.TilesDownloader {
 			Logger.SetupLogging(logfilePath, logLevel);
 		}
 
-    }
+		private void LogInfo(String pMesage){
+			 Logger.Log($"PiLot.TilesDownloader: {pMesage}", LogLevels.INFO);
+		}
+	}
 }
