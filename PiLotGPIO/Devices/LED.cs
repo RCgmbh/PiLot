@@ -37,7 +37,7 @@ namespace PiLot.GPIO.Devices {
 				this.valueOn = PinValue.High;
 				this.valueOff = PinValue.Low;
 			}
-			this.controller = pController ?? new GpioController(PinNumberingScheme.Logical);
+			this.controller = pController ?? new GpioController();
 			this.pinNumber = pPinNumber;
 			this.controller.OpenPin(this.pinNumber, PinMode.Output);
 		}
