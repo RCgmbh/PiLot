@@ -68,6 +68,11 @@ del /s /q pilotinstall\resources\pilotbackupclient\app.*.config
 copy /y pilotinstall\resources\pilotbackupclient\config.default.json pilotinstall\resources\pilotbackupclient\config.json
 del /s /q pilotinstall\resources\pilotbackupclient\config.*.json
 
+mkdir pilotinstall\resources\pilottilesdownloader
+dotnet build PiLotTilesDownloader -o pilotinstall\resources\pilottilesdownloader -c release --no-self-contained
+copy /y pilotinstall\resources\pilottilesdownloader\app.default.config pilotinstall\resources\pilottilesdownloader\PiLot.TilesDownloader.dll.config
+del /s /q pilotinstall\resources\pilottilesdownloader\app.*.config
+
 mkdir pilotinstall\resources\pilotbackupapi
 dotnet build PiLotBackupApi -o pilotinstall\resources\pilotbackupapi -c release --no-self-contained
 rd /s /q pilotinstall\resources\pilotbackupapi\App_Data

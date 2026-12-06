@@ -1,0 +1,14 @@
+[Unit]
+Description=PiLot Tiles Downloader
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/pilottilesdownloader
+ExecStart=dotnet /opt/pilottilesdownloader/PiLot.TilesDownloader.dll
+Restart=always
+RestartSec=60
+User=pi
+Environment=DOTNET_ROOT=/opt/dotnet
+
+[Install]
+WantedBy=default.target
