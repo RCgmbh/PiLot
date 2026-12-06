@@ -113,11 +113,11 @@ PiLot.Templates.Map = {
 			<div class="customContent"></div>
 		</div>`,
 
-	mapAddWaypointLink: '<a href="#" data-text="addWaypoint"></a>',
+	mapAddWaypointLink: '<button class="linkButton" data-text="addWaypoint"></button>',
 
-	mapAddPoiLink: '<a href="#" data-text="addPoi"></a>',
+	mapAddPoiLink: '<button class="linkButton" data-text="addPoi"></button>',
 
-	mapAnchorWatchLink: '<a href="#" data-text="anchorWatch"></a>',
+	mapAnchorWatchLink: '<button class="linkButton" data-text="anchorWatch"></button>',
 
 	mapAnchorWatchCircle: {
 		color: '#214372',

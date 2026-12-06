@@ -334,21 +334,21 @@ PiLot.Templates.Nav = {
 		<div class="pnlDialog anchorWatchForm dialogPanel hCenter">
 			<div class="paddingAllSmall">
 				<span class="block marginBottomSmall semiBold" data-text="anchorWatch"></span>
-				<div class="marginBottom">
-					<div class="flexRowWrap">
+				<div class="flexRowWrap">
+					<div class="flex marginRight marginBottom">
 						<span class="inlineBlock col4" data-text="radius">:</span>
 						<input type="text" class="tbRadius input4" />
-						<div class="flex">
-							<button class="btnRadiusMinus bold center">-</button>
-							<button class="btnRadiusPlus bold center">+</button>
-						</div>
+					</div>
+					<div class="flex marginBottom">
+						<button class="btnRadiusMinus bold center input4">-</button>
+						<button class="btnRadiusPlus bold center input4">+</button>
 					</div>
 				</div>
 				<div class="buttons reverse">
-					<button class="btnActivate semiBold" data-text="activate"></button>
-					<button class="btnCancel" data-text="cancel"></button>
-					<button class="btnClose" data-text="close"></button>
-					<button class="btnDeactivate" data-text="deactivate"></button>
+					<button class="btnActivate semiBold input8" data-text="activate"></button>
+					<button class="btnCancel input8" data-text="cancel"></button>
+					<button class="btnClose input8" data-text="close"></button>
+					<button class="btnDeactivate input8" data-text="deactivate"></button>
 				</div>
 			</div>
 		</div>

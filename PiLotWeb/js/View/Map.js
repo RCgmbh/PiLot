@@ -34,7 +34,7 @@ PiLot.View.Map = (function () {
 	/**
 	 * Wraps a leaflet map. Expects pContainer as HTMLElement
 	 * @param {HTMLElement} pContainer - The element that will contain the map
-	 * @param {Object} pOptions - customLayers, persistMapState, positionMarker, anchorWatch, route, track
+	 * @param {Object} pOptions - customLayers, persistMapState, positionMarker, anchorWatch, route, track, pois
 	 * */
 	var Seamap = function (pContainer, pOptions) {
 		this.mapContainer = pContainer;
@@ -65,7 +65,9 @@ PiLot.View.Map = (function () {
 		initialize: function () {
 			this.observable = new PiLot.Utils.Common.Observable(['closeDialog', 'wrap']);
 			this.addSettingsContainer();
-			this.addMapLayersIcon();
+			if(!this.options.customLayers){
+				this.addMapLayersIcon();
+			}
 		},
 
 		/**
@@ -140,7 +142,6 @@ PiLot.View.Map = (function () {
 				}
 				this.contextPopup = new MapContextPopup(this);
 				await this.applyOptionsAsync();
-				this.mapPois = new MapPois(this, this.mapLayersSettings);
 				this.isMapLoaded = true;
 			}
 			return this;
@@ -148,6 +149,9 @@ PiLot.View.Map = (function () {
 
 		/** Depending on the options passed when initializing this, we add some stuffs... */
 		applyOptionsAsync: async function () {
+			if (this.options.pois === undefined || this.options.pois){
+				this.mapPois = new MapPois(this, this.mapLayersSettings);
+			}
 			if (this.options.positionMarker) {
 				new MapPositionMarker(this);
 			}
@@ -893,7 +897,7 @@ PiLot.View.Map = (function () {
 			pPoi.saveAsync();
 		},
 
-		lnkAddPoi_click: async function (pMapEvent, pClickEvent) {
+		btnAddPoi_click: async function (pMapEvent) {
 			this.getPoiForm().showEmpty(pMapEvent.latlng);
 			this.seamap.closeContextPopup();
 		},
@@ -1048,8 +1052,8 @@ PiLot.View.Map = (function () {
 		/** Adds the "add POI" link to the context popup */
 		addContextPopupLink: function () {
 			if (PiLot.Permissions.canWrite()) {
-				const link = PiLot.Utils.Common.createNode(PiLot.Templates.Map.mapAddPoiLink);
-				this.seamap.getContextPopup().addLink(link, this.lnkAddPoi_click.bind(this));
+				const button = PiLot.Utils.Common.createNode(PiLot.Templates.Map.mapAddPoiLink);
+				this.seamap.getContextPopup().addLink(button, this.btnAddPoi_click.bind(this));
 			}			
 		},
 	};
@@ -1795,7 +1799,7 @@ PiLot.View.Map = (function () {
 		this.routeObserver = null;
 		this.lnkOptionShowRoute = null;
 		this.lnkOptionLockRoute = null;
-		this.lnkAddWaypoint = null;
+		this.btnAddWaypoint = null;
 		this.showRoute = null;
 		this.lockRoute = null;
 		this.showOptions = true;
@@ -1882,11 +1886,10 @@ PiLot.View.Map = (function () {
             this.showHideContextPopupLink();
 		},
 
-		/// handles the click on the add waypoint link in the context popup of the map.
+		/// handles the click on the add waypoint button in the context popup of the map.
 		/// shows the route if necessary and adds a waypoint, even saving the route.
 		/// By wrapping the position we make sure we have non lngs < -180 or > 180
-		lnkAddWaypoint_click: function (mapEvent, clickEvent) {
-			clickEvent.preventDefault();
+		btnAddWaypoint_click: function (mapEvent) {
 			if (!this.showRoute) {
 				this.showRoute = true;
 			}
@@ -2009,13 +2012,13 @@ PiLot.View.Map = (function () {
 
 		/// adds an "add Waypoint" link to the map context popup
 		addContextPopupLink: function () {
-			this.lnkAddWaypoint = PiLot.Utils.Common.createNode(PiLot.Templates.Map.mapAddWaypointLink);
-			this.map.getContextPopup().addLink(this.lnkAddWaypoint, this.lnkAddWaypoint_click.bind(this));
+			this.btnAddWaypoint = PiLot.Utils.Common.createNode(PiLot.Templates.Map.mapAddWaypointLink);
+			this.map.getContextPopup().addLink(this.btnAddWaypoint, this.btnAddWaypoint_click.bind(this));
 			this.showHideContextPopupLink();
         },
 
         showHideContextPopupLink: function () {
-            this.lnkAddWaypoint.hidden = this.lockRoute || !this.showRoute;
+            this.btnAddWaypoint.hidden = this.lockRoute || !this.showRoute;
         },
 
 		/// adjust zoom and center of the map so that all waypoints are visible on the map
@@ -2393,7 +2396,7 @@ PiLot.View.Map = (function () {
 		 * of the current position to the click location
 		 * @param {any} pMapEvent
 		 */
-		lnkEnableAnchorWatch_click: function (pMapEvent) {
+		btnEnableAnchorWatch_click: function (pMapEvent) {
 			const lat = pMapEvent.latlng.lat;
 			const lon = pMapEvent.latlng.lng;
 			let radius = null;
@@ -2486,8 +2489,8 @@ PiLot.View.Map = (function () {
 
 		/** adds the "Anchor watch" link to the map context popup */
 		addContextPopupLink: function () {
-			const lnkEnableAnchorWatch = PiLot.Utils.Common.createNode(PiLot.Templates.Map.mapAnchorWatchLink);
-			this.seamap.getContextPopup().addLink(lnkEnableAnchorWatch, this.lnkEnableAnchorWatch_click.bind(this));
+			const btnEnableAnchorWatch = PiLot.Utils.Common.createNode(PiLot.Templates.Map.mapAnchorWatchLink);
+			this.seamap.getContextPopup().addLink(btnEnableAnchorWatch, this.btnEnableAnchorWatch_click.bind(this));
 		},
 
 		/** prepares the warning message without showing it */
