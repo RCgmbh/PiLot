@@ -2,7 +2,7 @@
 using System.Device.Gpio;
 using System.Threading;
 
-using PiLot.GPIO.Devices;
+using PiLot.Utils.Gpio;
 using PiLot.Utils.Logger;
 using PiLot.Utils.OS;
 
@@ -35,7 +35,7 @@ namespace PiLot.PowerAPI {
 			if (pController != null) {
 				this.controller = pController;
 			} else {
-				this.controller = new GpioController(PinNumberingScheme.Logical);
+				this.controller = new GpioController();
 			}
 			this.led = new LED(this.controller, PIN_LED, MODE_LED);
 			new Button(this.controller, PIN_BUTTON, MODE_BUTTON, OnButton);

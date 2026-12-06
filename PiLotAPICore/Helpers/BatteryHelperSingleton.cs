@@ -1,6 +1,6 @@
 ﻿using System;
 
-using PiLot.Utils.Various;
+using PiLot.Utils.Gpio;
 
 namespace PiLot.API.Helpers {
 

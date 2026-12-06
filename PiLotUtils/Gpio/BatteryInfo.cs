@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Text.Json.Serialization;
 
-namespace PiLot.Utils.Various {
+namespace PiLot.Utils.Gpio {
 
 	/// <summary>
 	/// Contains information about the current battery state

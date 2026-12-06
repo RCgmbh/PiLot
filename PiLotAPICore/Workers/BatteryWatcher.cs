@@ -4,7 +4,7 @@ using System.Threading;
 
 using PiLot.API.Helpers;
 using PiLot.Utils.Logger;
-using PiLot.Utils.Various;
+using PiLot.Utils.Gpio;
 
 namespace PiLot.API.Workers {
 

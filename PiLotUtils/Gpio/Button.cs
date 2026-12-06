@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Device.Gpio;
 
-namespace PiLot.GPIO.Devices {
+namespace PiLot.Utils.Gpio {
 
 	public class Button {
 

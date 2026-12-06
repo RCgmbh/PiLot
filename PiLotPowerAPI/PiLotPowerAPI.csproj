@@ -8,11 +8,10 @@
 
   <ItemGroup>
     <PackageReference Include="System.Configuration.ConfigurationManager" Version="8.0.0" />
-    <PackageReference Include="System.Device.Gpio" Version="2.2.0" />
+    <PackageReference Include="System.Device.Gpio" Version="4.2.0" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\PiLotGPIO\PiLotGPIO.csproj" />
     <ProjectReference Include="..\PiLotUtils\PiLotUtils.csproj" />
   </ItemGroup>
 

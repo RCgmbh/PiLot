@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 using PiLot.API.ActionFilters;
 using PiLot.API.Helpers;
-using PiLot.Utils.Various;
+using PiLot.Utils.Gpio;
 
 namespace PiLot.API.Controllers {
 

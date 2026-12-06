@@ -5,7 +5,7 @@ using System.Device.I2c;
 
 using PiLot.Utils.OS;
 
-namespace PiLot.Utils.Various {
+namespace PiLot.Utils.Gpio {
 
 	/// <summary>
 	/// Reads the current status data from the Waveshare UPS Hat

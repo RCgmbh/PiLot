@@ -36,7 +36,7 @@ namespace PiLot.PowerAPI {
 		/// Private constructor
 		/// </summary>
 		private GPIOManager() {
-			this.controller = new GpioController(PinNumberingScheme.Logical);
+			this.controller = new GpioController();
 			this.controller.OpenPin(PIN_USB, PinMode.Input);
 			this.controller.OpenPin(PIN_WIRELESS, PinMode.Input);
 			this.controller.OpenPin(PIN_CHG, PinMode.InputPullUp);

@@ -4,8 +4,8 @@ using System.Threading;
 using PiLot.API.Helpers;
 using PiLot.Config;
 using PiLot.Data.Files;
-using PiLot.GPIO.Devices;
 using PiLot.Model.Nav;
+using PiLot.Utils.Gpio;
 using PiLot.Utils.Logger;
 
 namespace PiLot.API.Workers {

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Device.Gpio;
 using System.Threading;
 
-namespace PiLot.GPIO.Devices {
+namespace PiLot.Utils.Gpio {
 
 	/// <summary>
 	/// Represents a LED, which can be turned on, off and blink
