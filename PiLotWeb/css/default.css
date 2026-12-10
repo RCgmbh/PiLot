@@ -206,8 +206,8 @@ textarea.big { height: 20em; }
 .marginLeftSmaller { margin-left: 0.15em; }
 .marginLeftBig { margin-left: 2em; }
 .marginNone { margin: 0em; }
-.paddingAll { padding: 1em; }
-.paddingAllSmall { padding: 0.5em; }
+.paddingAll, .linkButton.paddingAll { padding: 1em; }
+.paddingAllSmall, .linkButton.paddingAllSmall { padding: 0.5em; }
 .paddingTop { padding-top: 1em; }
 .paddingTopBig { padding-top: 2em; }
 .paddingTopSmall { padding-top: 0.5em; }
@@ -235,8 +235,8 @@ textarea.big { height: 20em; }
 .marginLeftSmaller { margin-left: min(0.15em, 1vw); }
 .marginLeftBig { margin-left: min(2em, 8vw); }
 .marginNone { margin: 0em; }
-.paddingAll { padding: min(1em, 4vh) min(1em, 4vw) min(1em, 4vh) min(1em, 4vw); }
-.paddingAllSmall { padding: min(0.5em, 2vh) min(0.5em, 2vw) min(0.5em, 2vh) min(0.5em, 2vw); }
+.paddingAll, .linkButton.paddingAll { padding: min(1em, 4vh) min(1em, 4vw) min(1em, 4vh) min(1em, 4vw); }
+.paddingAllSmall, .linkButton.paddingAllSmall { padding: min(0.5em, 2vh) min(0.5em, 2vw) min(0.5em, 2vh) min(0.5em, 2vw); }
 .paddingTop { padding-top: min(1em, 4vh); }
 .paddingTopBig { padding-top: min(2em, 8vh); }
 .paddingTopSmall { padding-top: min(0.5em, 2vh); }

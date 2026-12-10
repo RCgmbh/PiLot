@@ -92,9 +92,9 @@ PiLot.Templates.Admin = {
 		<div class="marginBottomSmall" style="display:flex">
 			<div style="min-width:8.5em;">
 				<span class="lblService semiBold"></span><br />
-				<button class="btnStart paddingAllSmall linkButton" data-title="serviceStart"><i class="icon-play2"></i></button>
-				<button class="btnStop paddingAllSmall linkButton" data-title="serviceStop"><i class="icon-stop"></i></button>
-				<button class="btnRestart paddingAllSmall linkButton" data-title="serviceRestart"><i class="icon-loop2"></i></button>
+				<button class="btnStart linkButton paddingAllSmall" data-title="serviceStart"><i class="icon-play2 biggerText"></i></button>
+				<button class="btnStop linkButton paddingAllSmall" data-title="serviceStop"><i class="icon-stop biggerText"></i></button>
+				<button class="btnRestart linkButton paddingAllSmall" data-title="serviceRestart"><i class="icon-loop2 biggerText"></i></button>
 			</div>
 			<div>
 				<span class="lblStatus" data-text="loadingStatus"></span>
