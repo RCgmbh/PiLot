@@ -529,8 +529,9 @@ PiLot.View.Tools = (function () {
 
 		this.tileSources = null;			// Map with key = tileSource.name, value = tileSource
 		this.tilesDownloadHelpers = null;	// map with key = tileSource, value = PiLot.Model.Tools.TilesDownloadHelper
+		this.pnlRegions = null;
+		this.plhRegions = null;
 		this.tileSourcesControls = null;	// map with key = tileSource, value = object of {cbShowLayer: Checkbox, cbDownloadTiles: Checkbox, loading: Boolean}
-		this.pageContent = null;
 		this.ddlIncludeLower = null;		// options to include lower zoom levels
 		this.ddlIncludeHigher = null;		// options to include higher zoom levels
 		this.cbForceDownload = null;
@@ -539,6 +540,7 @@ PiLot.View.Tools = (function () {
 		this.lblDownloadKB = null;
 		this.lblPendingCount = null;
 		this.lblLoading = null;
+		this.divMap = null;
 		this.map = null;					// PiLot.View.Map.Seamap
 		this.initializeAsync();
 	};
@@ -557,6 +559,14 @@ PiLot.View.Tools = (function () {
 				this.tilesDownloadHelpers.set(pTileSource, downloadHelper);
 			}.bind(this));
 			this.drawForm();
+		},
+
+		btnAddRegion_click: function(pEvent){
+
+		},
+
+		expandCollapseAdHoc_expand: function(){
+			this.map.getLeafletMap().invalidateSize();
 		},
 
 		/// handles updates of the stats of any tileSource
@@ -624,9 +634,22 @@ PiLot.View.Tools = (function () {
 		/// draws the form based on the template
 		drawForm: function () {
 			const loader = PiLot.Utils.Loader;
-			this.pageContent = PiLot.Utils.Common.createNode(PiLot.Templates.Tools.tilesDownloadForm);
-			loader.getContentArea().appendChild(this.pageContent);
-			const divTileSources = this.pageContent.querySelector('.divTileSources');
+			const pageContent = PiLot.Utils.Common.createNode(PiLot.Templates.Tools.tilesDownloadForm);
+			loader.getContentArea().appendChild(pageContent);
+			this.pnlRegions = pageContent.querySelector('.pnlRegions');
+			new PiLot.View.Common.ExpandCollapse(
+				pageContent.querySelector('.btnRegions'),
+				this.pnlRegions
+			).expandCollapse(true);
+			pageContent.querySelector('.btnAddRegion').addEventListener('click', this.btnAddRegion_click.bind(this));
+			this.plhRegions = pageContent.querySelector('.plhRegions');
+			const expandCollapseAdHoc = new PiLot.View.Common.ExpandCollapse(
+				pageContent.querySelector('.btnAdHocDownload'),
+				pageContent.querySelector('.pnlAdHocDownload')
+			)
+			expandCollapseAdHoc.expandCollapse(false);
+			expandCollapseAdHoc.on('expand', this, this.expandCollapseAdHoc_expand.bind(this));
+			const divTileSources = pageContent.querySelector('.divTileSources');
 			const divTileSourceTemplate = divTileSources.querySelector('.divTileSourceTemplate');
 			for (const [tileSourceName, tileSource] of this.tileSources) {
 				let rowTileSource = divTileSourceTemplate.cloneNode(true);
@@ -642,22 +665,30 @@ PiLot.View.Tools = (function () {
 				});
 			}
 			divTileSourceTemplate.remove();
-			this.ddlIncludeLower = this.pageContent.querySelector('.ddlIncludeLower');
-			this.ddlIncludeHigher = this.pageContent.querySelector('.ddlIncludeHigher');
-			this.cbForceDownload = this.pageContent.querySelector('#cbForceDownload');
-			this.lblZoom = this.pageContent.querySelector('.lblZoom');
-			this.lblDownloadCount = this.pageContent.querySelector('.lblDownloadCount');
-			this.lblDownloadKB = this.pageContent.querySelector('.lblDownloadKB');
-			this.lblPendingCount = this.pageContent.querySelector('.lblPendingCount');
-			this.lblLoading = this.pageContent.querySelector('.lblLoading');
-			this.pnlChart = this.pageContent.querySelector('.pnlChart');
-			this.ddlUnit = this.pageContent.querySelector('.ddlUnit');
+			this.ddlIncludeLower = pageContent.querySelector('.ddlIncludeLower');
+			this.ddlIncludeHigher = pageContent.querySelector('.ddlIncludeHigher');
+			this.cbForceDownload = pageContent.querySelector('#cbForceDownload');
+			this.lblZoom = pageContent.querySelector('.lblZoom');
+			this.lblDownloadCount = pageContent.querySelector('.lblDownloadCount');
+			this.lblDownloadKB = pageContent.querySelector('.lblDownloadKB');
+			this.lblPendingCount = pageContent.querySelector('.lblPendingCount');
+			this.lblLoading = pageContent.querySelector('.lblLoading');
+			this.divMap = pageContent.querySelector('.divMap');
+			this.showRegionsAsync();
 			this.drawMapAsync();
+		},
+
+		showRegionsAsync: async function(){
+			const regions = await new PiLot.Service.Nav.RegionService().loadRegionsAsync();
+			for(let aRegion of regions){
+				new PiLot.View.Nav.RegionInfo(this.plhRegions).showRegion(aRegion);
+			}
 		},
 
 		/// draws the map, adds the layers and attaches the handlers
 		drawMapAsync: async function () {
-			this.map = new PiLot.View.Map.Seamap(this.pageContent.querySelector('.divMap'), { persistMapState: true, customLayers: true });
+			const mapOptions =  { persistMapState: true, customLayers: true, pois: false }
+			this.map = new PiLot.View.Map.Seamap(this.divMap, mapOptions);
 			await this.map.showAsync();
 			this.showZoom();
 			this.map.getLeafletMap().on('zoomend', this.map_zoomend.bind(this));

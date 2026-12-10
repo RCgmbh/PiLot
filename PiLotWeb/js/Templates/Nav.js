@@ -412,5 +412,26 @@ PiLot.Templates.Nav = {
 
 	topSegmentOverall: '<i class="icon-trophy gold trophy" data-title="topSegmentOverall"></i>',
 	
-	topSegmentYear: '<i class="icon-trophy silver trophy" data-title="topSegmentYear"></i>'
+	topSegmentYear: '<i class="icon-trophy silver trophy" data-title="topSegmentYear"></i>',
+
+	regionInfo: `
+		<div class="flexRowWrap lightBorder easyShadow marginRight marginBottom paddingAllSmall">
+			<div class="flexColumn marginRight">
+				<span class="lblName bold"></span>
+				<div class="flexRow">
+					<span data-text="tileSets" class="inlineBlock col5"></span>
+					<div class="plhTileSources flexColumn col6">-</div>
+				</div>
+				<div class="flexRow">
+					<span data-text="zoomLevels" class="inlineBlock col5"></span>
+					<span class="lblZoomLevels col6">-</span>
+				</div>
+			</div>
+			<div class="flex">
+				<div class="plhMap miniMap"></div>
+			</div>
+		</div>
+	`,
+
+	regionPolygonOptions: {color: '#32A330', fill:false}
 };

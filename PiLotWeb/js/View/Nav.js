@@ -2542,6 +2542,68 @@ PiLot.View.Nav = (function () {
 
 	}
 
+	var RegionInfo = function(pContainer){
+		this.container = pContainer;
+		this.lblName = null;
+		this.plhTileSources = null;
+		this.lblZoomLevels = null;
+		this.plhMap = null;
+		this.initialize();
+	};
+
+	RegionInfo.prototype = {
+
+		initialize: function(){
+			this.draw();
+		},
+
+		draw: function(){
+			const control = PiLot.Utils.Common.createNode(PiLot.Templates.Nav.regionInfo);
+			this.container.appendChild(control);
+			this.lblName = control.querySelector('.lblName');
+			this.plhTileSources = control.querySelector('.plhTileSources');
+			this.lblZoomLevels = control.querySelector('.lblZoomLevels');
+			this.plhMap = control.querySelector('.plhMap');
+		},
+
+		showRegion: function(pRegion){
+			this.lblName.innerText = pRegion.name;
+			if(pRegion.downloadTileSources !== null){
+				this.plhTileSources.clear();
+				for(let aTileSource of pRegion.downloadTileSources || []){
+					let lbl = document.createElement('span');
+					lbl.innerText = aTileSource;
+					this.plhTileSources.appendChild(lbl);
+				}
+			}
+			if(pRegion.downloadMinZoom && pRegion.downloadMaxZoom){
+				this.lblZoomLevels.innerText = `${pRegion.downloadMinZoom} - ${pRegion.downloadMaxZoom}`;
+			}
+			this.showMap(pRegion.coordinates)
+		},
+
+		showMap: async function(pCoordinates){
+			const map = new PiLot.View.Map.Seamap(this.plhMap, {clean: true, persistMapState: false});
+			await map.showAsync();
+			if(pCoordinates.length > 1){
+				const latLngs = [];
+				for(let i = 0; i < pCoordinates.length; i++){
+					if(
+						i === 0
+						|| (
+							pCoordinates[i].latitude !== pCoordinates[0].latitude
+							&& pCoordinates[i].longitude !== pCoordinates[0].longitude
+						)
+					){
+						latLngs.push([pCoordinates[i].latitude, pCoordinates[i].longitude]);
+					}
+				}
+				new L.Polygon(latLngs, PiLot.Templates.Nav.regionPolygonOptions).addTo(map.getLeafletMap());
+				map.getLeafletMap().fitBounds(latLngs);
+			}
+		}
+	};
+
 	/**
 	 * The list of features, each with a checkbox. Plus a search textbox which allows
 	 * to search for specific items, and a show all / show selected option. To be used
@@ -2974,6 +3036,7 @@ PiLot.View.Nav = (function () {
 		PoiFeaturesSelector: PoiFeaturesSelector,
 		CategoriesList: CategoriesList,
 		CategoriesDropDown: CategoriesDropDown,
+		RegionInfo: RegionInfo,
 		StartPageNav: StartPageNav
 	};
 

@@ -119,46 +119,56 @@ PiLot.Templates.Tools = {
 	tilesDownloadForm: `
 		<div class="contentPadding">
 			<h1 data-text="localTiles"></h1>
-			<div class="marginTop marginBottom dataContainerHalf">
-				<div class="semiBold inlineBlock marginBottomSmall" data-text="tileSets"></div>
-				<div class="divTileSources marginBottom">
-					<span class="col6 inlineBlock strong" data-text="name"></span><span class="col2 inlineBlock center"><i class="icon-eye"></i></span><span class="col2 inlineBlock center"><i class="icon-download2"></i></span>
-					<div class="divTileSourceTemplate">
-						<span class="col6 inlineBlock strong lblName"></span><span class="col2 inlineBlock center"><input type="checkbox" checked="checked" class="cbShow marginNone" /></span><span class="col2 inlineBlock center"><input type="checkbox" class="cbDownload marginNone" /></span>
+			<h3 class="marginBottomSmall"><button class="btnRegions linkButton" data-text="regions"></button></h3>
+			<div class="pnlRegions marginBottomBig">
+				<button class="btnAddRegion linkButton marginBottom">
+					<i class="icon-plus marginRightSmall"></i><span data-text="addRegion"></span>
+				</button>
+				<div class="plhRegions flexRowWrap"></div>
+			</div>
+			<h3 class="marginBottomSmall"><button class="btnAdHocDownload linkButton" data-text="adHocDownload"></button></h3>
+			<div class="pnlAdHocDownload marginBottomBig">
+				<div class="marginTop marginBottom dataContainerHalf">
+					<div class="semiBold inlineBlock marginBottomSmall" data-text="tileSets"></div>
+					<div class="divTileSources marginBottom">
+						<span class="col6 inlineBlock"></span><span class="col2 inlineBlock center"><i class="icon-eye"></i></span><span class="col2 inlineBlock center"><i class="icon-download2"></i></span>
+						<div class="divTileSourceTemplate">
+							<span class="col6 inlineBlock strong lblName"></span><span class="col2 inlineBlock center"><input type="checkbox" checked="checked" class="cbShow marginNone" /></span><span class="col2 inlineBlock center"><input type="checkbox" class="cbDownload marginNone" /></span>
+						</div>
 					</div>
 				</div>
-			</div>
-			<div class="marginTop marginBottom dataContainerHalf">
-				<div class="semiBold inlineBlock marginBottomSmall" data-text="options"></div>
-				<div class="marginBottom">
-					<span data-text="downloadLowerZoomLevels"></span>:<br/>
-					<select class="ddlIncludeLower input6">
-						<option value="0" selected="true" data-text="none"></option>
-						<option value="1">1</option>
-						<option value="2">2</option>
-						<option value="99" data-text="all"></option>
-					</select>
+				<div class="marginTop marginBottom dataContainerHalf">
+					<div class="semiBold inlineBlock marginBottomSmall" data-text="options"></div>
+					<div class="marginBottom">
+						<span data-text="downloadLowerZoomLevels"></span>:<br/>
+						<select class="ddlIncludeLower input6">
+							<option value="0" selected="true" data-text="none"></option>
+							<option value="1">1</option>
+							<option value="2">2</option>
+							<option value="99" data-text="all"></option>
+						</select>
+					</div>
+					<div class="marginBottom">
+						<span data-text="downloadHigherZoomLevels"></span>:<br/>
+						<select class="ddlIncludeHigher input6">
+							<option value="0" selected="true" data-text="none"></option>
+							<option value="1">1</option>
+							<option value="2">2</option>
+						</select>
+					</div>
+					<div class="marginBottom">
+						<input type="checkbox" id="cbForceDownload"><label for="cbForceDownload" data-text="replaceTiles"></label>
+					</div>
 				</div>
-				<div class="marginBottom">
-					<span data-text="downloadHigherZoomLevels"></span>:<br/>
-					<select class="ddlIncludeHigher input6">
-						<option value="0" selected="true" data-text="none"></option>
-						<option value="1">1</option>
-						<option value="2">2</option>
-					</select>
+				<div class="dataContainerFull paddingRight divStats" style="display:flex; flex-wrap:wrap;">
+					<div><span data-text="zoom"></span>: <span class="lblZoom"></span> |&nbsp;</div>
+					<div><span data-text="downloaded"></span>: <span class="lblDownloadCount">0</span> <span data-text="tiles"></span>, <span class="lblDownloadKB">0</span> <span data-text="kb"></span> |&nbsp;</div>
+					<div><span data-text="remaining"></span>: <span class="lblPendingCount">0</span> <span data-text="tiles"></span></div>
+					<div style="flex-grow:1;text-align:right;"><span class="lblLoading hidden marginLeft"><i class="icon-hour-glass"></i></span></div>
 				</div>
-				<div class="marginBottom">
-					<input type="checkbox" id="cbForceDownload"><label for="cbForceDownload" data-text="replaceTiles"></label>
+				<div class="dataContainerFull paddingRight marginBottom">
+					<div class="divMap navMap borderDark" style="height:80vh;"></div>
 				</div>
-			</div>
-			<div class="dataContainerFull paddingRight divStats" style="display:flex; flex-wrap:wrap;">
-				<div><span data-text="zoom"></span>: <span class="lblZoom"></span> |&nbsp;</div>
-				<div><span data-text="downloaded"></span>: <span class="lblDownloadCount">0</span> <span data-text="tiles"></span>, <span class="lblDownloadKB">0</span> <span data-text="kb"></span> |&nbsp;</div>
-				<div><span data-text="remaining"></span>: <span class="lblPendingCount">0</span> <span data-text="tiles"></span></div>
-				<div style="flex-grow:1;text-align:right;"><span class="lblLoading hidden marginLeft"><i class="icon-hour-glass"></i></span></div>
-			</div>
-			<div class="dataContainerFull paddingRight marginBottom">
-				<div class="divMap navMap borderDark" style="height:80vh;"></div>
 			</div>
 		</div>
 	`,

@@ -34,13 +34,14 @@ PiLot.View.Map = (function () {
 	/**
 	 * Wraps a leaflet map. Expects pContainer as HTMLElement
 	 * @param {HTMLElement} pContainer - The element that will contain the map
-	 * @param {Object} pOptions - customLayers, persistMapState, positionMarker, anchorWatch, route, track, pois
+	 * @param {Object} pOptions - customLayers, persistMapState, positionMarker, anchorWatch, route, track, pois, clean
 	 * */
 	var Seamap = function (pContainer, pOptions) {
 		this.mapContainer = pContainer;
 		this.options = pOptions || {};
 		this.settingsContainer = null;
 		this.icoMapLayers = null;
+		this.zoomControl = null;
 		this.mapLayersSettings = null;	// PiLot.View.Map.MapLayersSettings
 		this.hasSettings = false;		// we need this to show the settings menu when unhiding (showing) the map
 		this.contextPopup = null;
@@ -103,9 +104,11 @@ PiLot.View.Map = (function () {
 
 		/** Adds the icon which will open the poi/layers menu */
 		addMapLayersIcon: function () {
-			this.icoMapLayers = RC.Utils.stringToNode(PiLot.Templates.Map.mapLayersIcon);
-			this.mapContainer.insertAdjacentElement('afterbegin', this.icoMapLayers);
-			this.icoMapLayers.addEventListener('click', this.icoMapLayers_click.bind(this));
+			if(!this.options.clean){
+				this.icoMapLayers = RC.Utils.stringToNode(PiLot.Templates.Map.mapLayersIcon);
+				this.mapContainer.insertAdjacentElement('afterbegin', this.icoMapLayers);
+				this.icoMapLayers.addEventListener('click', this.icoMapLayers_click.bind(this));
+			}
 			this.mapLayersSettings = new MapLayersSettings();
 			this.mapLayersSettings.on('applySettings', this, this.mapLayerSettings_applySettings.bind(this));
 			this.mapLayersSettings.on('close', this, this.mapLayerSettings_close.bind(this));
@@ -125,10 +128,13 @@ PiLot.View.Map = (function () {
 			}
 			if (!this.isMapLoaded) {
 				PiLot.log("PiLot.Nav.Map.DrawMap", 3);
-				this.leafletMap = new L.Map(this.mapContainer, { zoomControl: false });
-				new L.control.zoom({ position: 'topright' }).addTo(this.leafletMap);
-				this.addScale();
-				this.addMeasureTool();
+				this.leafletMap = new L.Map(this.mapContainer, { zoomControl: false, attributionControl:true });
+				this.zoomControl = new L.control.zoom({ position: 'topright' });
+				this.zoomControl.addTo(this.leafletMap);
+				if(!this.options.clean){
+					this.addScale();
+					this.addMeasureTool();
+				}
 				this.mapLayers = new Map();
 				if (!this.options.customLayers) {
 					await this.showHideMapLayersAsync();
@@ -172,6 +178,10 @@ PiLot.View.Map = (function () {
 			}
 			if (this.options.track) {
 				new MapTrackSettings(this);
+			}
+			if (this.options.clean){
+				this.zoomControl.remove();
+				this.leafletMap.attributionControl.remove();
 			}
 		},
 
