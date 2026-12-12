@@ -14,6 +14,8 @@ if [ "$#" -ne 1 ]; then
 fi
 echo downloading release
 wget https://roethenmund.biz/pilot/pilottilesdownloader_$1.tar.gz
+echo stopping services
+systemctl stop tilesDownloader
 echo installing application
 if [ ! -d /opt/pilottilesdownloader ]
 then
@@ -22,6 +24,8 @@ fi
 mkdir temp
 tar zxf pilottilesdownloader_$1.tar.gz -C temp
 mv temp/app/* /opt/pilottilesdownloader
+echo starting services
+systemctl start tilesDownloader
 echo cleaning up
 rm -r temp
 echo done
