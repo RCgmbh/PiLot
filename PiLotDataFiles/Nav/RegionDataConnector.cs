@@ -76,6 +76,7 @@ namespace PiLot.Data.Files {
 					result = JsonSerializer.Deserialize<List<Region>>(fileContent);
 				}
 			}
+			result = result.OrderBy(r => r.Name).ToList();
 			return result;
 		}
 

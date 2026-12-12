@@ -2779,17 +2779,6 @@ PiLot.Model.Nav = (function () {
 		}
 		return result;
 	};
-
-	/** @returns {Map} with key = tileSource.name, value = tileSource */
-	var readAllTileSourcesAsync = async function () {
-		const result = new Map();
-		const response = await PiLot.Service.Common.ServiceHelper.getFromServerAsync('/TileSources');
-		response.forEach(function (pItem) {
-			let tileSource = TileSource.fromData(pItem);
-			result.set(tileSource.getName(), tileSource);
-		});
-		return result;
-	};
 	
 	/// Returning the class and static method definitions
 	return {
@@ -2808,7 +2797,6 @@ PiLot.Model.Nav = (function () {
 		GPSObserver: GPSObserver,
 		RouteObserver: RouteObserver,
 		TileSource: TileSource,
-		readAllTileSourcesAsync: readAllTileSourcesAsync,
 		loadAllRoutesAsync: loadAllRoutesAsync,
 		loadActiveRouteAsync: loadActiveRouteAsync,
 		loadActiveRouteIdAsync: loadActiveRouteIdAsync,

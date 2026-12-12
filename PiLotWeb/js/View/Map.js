@@ -712,7 +712,7 @@ PiLot.View.Map = (function () {
 
 		/** Makes sure the map of all tile sources has been loaded. */
 		ensureTileSourcesAsync: async function () {
-			this.allTileSources = this.allTileSources || await PiLot.Model.Nav.readAllTileSourcesAsync();
+			this.allTileSources = this.allTileSources || await new PiLot.Service.Nav.TileSourceService().readAllTileSourcesAsync();
 		},
 
 		/** Makes sure the map of all categories has been loaded. */
@@ -2591,6 +2591,147 @@ PiLot.View.Map = (function () {
 		}
 	};
 
+	var MapPolygonEditor = function(pLeafletMap){
+
+		this.map = pLeafletMap;
+		this.points = null;
+		this.closed = false;
+		this.initialize();
+
+	};
+
+	MapPolygonEditor.prototype = {
+
+		initialize: function(){
+			this.points = [];
+			this.bindHandlers();
+
+		},
+
+		bindHandlers: function(){
+			this.map.on('click', this.map_click.bind(this));
+		},
+
+		map_click: function(pEvent){
+			if(!this.closed){
+				this.addPoint(pEvent.latlng);
+			}
+		},
+
+		marker_click: function(pPoint, pEvent){
+			if(this.points.indexOf(pPoint) == 0){
+				this.closePolygon();
+			}
+		},
+
+		marker_contextmenu: function(pPoint, pEvent){
+			pEvent.originalEvent.stopPropagation();
+			this.removePoint(pPoint);
+		},
+
+		marker_drag: function(pPoint){
+			this.movePoint(pPoint);
+		},
+
+		setCoordinates: function(pCoordinates){
+			this.clear();
+			this.points = [];
+			const latLngs = [];
+			for(let aCoordinate of pCoordinates){
+				const latLng = L.latLng(aCoordinate[0], aCoordinate[1]);
+				latLngs.push(latLng);
+				this.addPoint(latLng);
+			}
+			this.closePolygon();
+			let bounds = L.polygon(latLngs).getBounds();
+			this.map.fitBounds(bounds, {animate:false});
+		},
+
+		addPoint: function(pLatLng){
+			const point = {
+				latLng: pLatLng
+			};
+			this.points.push(point);
+			this.addMarker(point);
+			if(this.points.length > 1){
+				const previousPoint = this.points[this.points.length - 2];
+				this.addLeg(previousPoint, point);
+			}			
+		},
+
+		addLeg: function(pPoint1, pPoint2){
+			const legOptions = PiLot.Templates.Nav.regionPolygonOptions;
+			const leg = L.polyline([pPoint1.latLng, pPoint2.latLng], legOptions).addTo(this.map);
+			pPoint1.outgoingLeg = leg;
+			pPoint2.incomingLeg = leg;
+		},
+
+		addMarker: function(pPoint){
+			const div = L.divIcon({className: 'mapPoint', iconSize: [16, 16]});
+			const markerOptions =  {icon: div, draggable: true, autoPan: true,  zIndexOffset: 1100};
+			pPoint.marker = L.marker(pPoint.latLng, markerOptions).addTo(this.map);
+			pPoint.marker.on('click', this.marker_click.bind(this, pPoint));
+			pPoint.marker.on('drag', this.marker_drag.bind(this, pPoint));
+			pPoint.marker.on('contextmenu', this.marker_contextmenu.bind(this, pPoint));
+		},
+
+		closePolygon: function(){
+			if(this.points.length > 2){
+				this.addLeg(this.points[this.points.length - 1], this.points[0]);
+				this.closed = true;
+			}
+		},
+
+		movePoint: function(pPoint){
+			pPoint.latLng = pPoint.marker.getLatLng();
+			this.moveLegs(pPoint);
+		},
+
+		removePoint: function(pPoint){
+			if(this.points.length <= 3){
+				pPoint.incomingLeg && pPoint.incomingLeg.remove();
+				this.closed = false;
+			} else {
+				const pointIndex = this.points.indexOf(pPoint)
+				if(this.closed || (pointIndex < this.points.length - 1)){
+					const nextPoint = this.points[(pointIndex + 1) % this.points.length];
+					this.moveLegEnd(pPoint.incomingLeg, nextPoint.latLng);
+					nextPoint.incomingLeg = pPoint.incomingLeg;
+				} else {
+					pPoint.incomingLeg && pPoint.incomingLeg.remove();
+				}
+			}
+			pPoint.outgoingLeg && pPoint.outgoingLeg.remove();
+			pPoint.marker.remove();
+			this.points.remove(this.points.indexOf(pPoint));
+		},
+
+		moveLegs: function(pPoint){
+			this.moveLegEnd(pPoint.incomingLeg, pPoint.marker.getLatLng());
+			this.moveLegStart(pPoint.outgoingLeg, pPoint.marker.getLatLng());
+		},
+
+		moveLegStart: function(pLeg, pStart){
+			pLeg && pLeg.setLatLngs([pStart, pLeg.getLatLngs()[1]]);
+		},
+
+		moveLegEnd: function(pLeg, pEnd){
+			pLeg && pLeg.setLatLngs([pLeg.getLatLngs()[0], pEnd]);
+		},
+
+		getCoordinates: function(){
+			return this.points.map(p => {
+				return {latitude: p.latLng.lat, longitude: p.latLng.lng};
+			});
+		},
+
+		clear: function(){
+			while(this.points.length > 0){
+				this.removePoint(this.points[0]);
+			}
+		}
+	};
+
 	/// a small version of the map, which is shown on the start page. This also
 	/// observes size changes and shows itself as map or just as a tile, depending
 	/// on the space available
@@ -2713,6 +2854,7 @@ PiLot.View.Map = (function () {
 		MapRoute: MapRoute,
 		MapPositionMarker: MapPositionMarker,
 		MapAnchorWatch: MapAnchorWatch,
+		MapPolygonEditor: MapPolygonEditor,
 		StartPageMap: StartPageMap
 	};
 

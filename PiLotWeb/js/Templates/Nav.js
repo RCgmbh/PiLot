@@ -415,20 +415,66 @@ PiLot.Templates.Nav = {
 	topSegmentYear: '<i class="icon-trophy silver trophy" data-title="topSegmentYear"></i>',
 
 	regionInfo: `
-		<div class="flexRowWrap lightBorder easyShadow marginRight marginBottom paddingAllSmall">
-			<div class="flexColumn marginRight">
-				<span class="lblName bold"></span>
-				<div class="flexRow">
-					<span data-text="tileSets" class="inlineBlock col5"></span>
-					<div class="plhTileSources flexColumn col6">-</div>
+		<div class="flexColumn lightBorder easyShadow marginRight marginBottom ">
+			<div class="flexRowWrap paddingAllSmall">
+				<div class="flexColumn marginRight">
+					<span class="lblName bold"></span>
+					<div class="flexRow">
+						<span data-text="tileSets" class="inlineBlock col5"></span>
+						<div class="plhTileSources flexColumn col6">-</div>
+					</div>
+					<div class="flexRow">
+						<span data-text="zoomLevels" class="inlineBlock col5"></span>
+						<span class="lblZoomLevels col6">-</span>
+					</div>
+					<div class="flexRow">
+						<span data-text="maximalTilesAge" class="inlineBlock col5"></span>
+						<span class="lblMaxAge col6">-</span>
+					</div>
 				</div>
-				<div class="flexRow">
+				<div class="flex">
+					<div class="plhMap miniMap"></div>
+				</div>
+			</div>
+			<div class="flexRowWrap paddingAllSmall">
+				<button class="btnEdit linkButton marginRight">
+					<i class="icon-pencil marginRightSmall"></i>
+					<span data-text="edit"></span>
+				</button>
+				<button class="btnDelete linkButton marginRight">
+					<i class="icon-trashcan marginRightSmall"></i>
+					<span data-text="delete"></span>
+				</button>
+			</div>
+		</div>
+	`,
+
+	editRegionDialog:`
+		<div class="pnlDialog dialogPanel hCenter" style="width: 90vw;">
+			<div class="flexRowWrap">
+				<div class="flexRow marginAll">
+					<span data-text="name" class="inlineBlock col5"></span>
+					<input type="text" class="tbName input8" />
+				</div>
+				<div class="flexRow marginAll">
+					<span data-text="tileSets" class="inlineBlock col5"></span>
+					<div class="plhTileSources flexColumn col8"></div>
+				</div>
+				<div class="flexRow marginAll">
 					<span data-text="zoomLevels" class="inlineBlock col5"></span>
-					<span class="lblZoomLevels col6">-</span>
+					<input type="text" class="tbMinZoom input3" /><span class="col2 center">-</span><input type="text" class="tbMaxZoom input3" />
+				</div>
+				<div class="flexRow marginAll">
+					<span data-text="maximalTilesAge" class="inlineBlock col5"></span>
+					<input type="text" class="tbMaxAge input3" />
 				</div>
 			</div>
 			<div class="flex">
-				<div class="plhMap miniMap"></div>
+				<div class="plhMap" style="width:100%; height: 65vh;"></div>
+			</div>
+			<div class="buttons reverse paddingAll">
+				<button class="btnSave semiBold" data-text="save"></button>
+				<button class="btnCancel" data-text="cancel"></button>
 			</div>
 		</div>
 	`,

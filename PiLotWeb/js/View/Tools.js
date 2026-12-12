@@ -531,6 +531,7 @@ PiLot.View.Tools = (function () {
 		this.tilesDownloadHelpers = null;	// map with key = tileSource, value = PiLot.Model.Tools.TilesDownloadHelper
 		this.pnlRegions = null;
 		this.plhRegions = null;
+		this.editRegionDialog = null;
 		this.tileSourcesControls = null;	// map with key = tileSource, value = object of {cbShowLayer: Checkbox, cbDownloadTiles: Checkbox, loading: Boolean}
 		this.ddlIncludeLower = null;		// options to include lower zoom levels
 		this.ddlIncludeHigher = null;		// options to include higher zoom levels
@@ -552,7 +553,7 @@ PiLot.View.Tools = (function () {
 		initializeAsync: async function () {
 			this.tilesDownloadHelpers = new Map();
 			this.tileSourcesControls = new Map();
-			this.tileSources = await PiLot.Model.Nav.readAllTileSourcesAsync();
+			this.tileSources = await new PiLot.Service.Nav.TileSourceService().readAllTileSourcesAsync();
 			this.tileSources.forEach(function (pTileSource) {
 				let downloadHelper = new PiLot.Model.Tools.TilesDownloadHelper(pTileSource);
 				downloadHelper.on('updateStats', this, this.tileSource_updateStats.bind(this));
@@ -561,8 +562,26 @@ PiLot.View.Tools = (function () {
 			this.drawForm();
 		},
 
-		btnAddRegion_click: function(pEvent){
+		regionInfo_edit: function(pRegion){
+			this.editRegionDialog.show();
+			this.editRegionDialog.setRegion(pRegion);
+		},
 
+		regionInfo_delete: async function(pRegion){
+			if(window.confirm(PiLot.Utils.Language.getText('confirmDeleteElement'))){
+				await new PiLot.Service.Nav.RegionService().deleteRegionAsync(pRegion);
+				await this.showRegionsAsync();
+			}
+		},
+
+		btnAddRegion_click: function(){
+			this.editRegionDialog.show();
+			this.editRegionDialog.setRegion(null);
+		},
+
+		regionDialog_save: function(){
+			// adding a bit of delay, as the backend sometimes sends the old data. Nice :-)
+			window.setTimeout(this.showRegionsAsync.bind(this), 150);
 		},
 
 		expandCollapseAdHoc_expand: function(){
@@ -643,6 +662,8 @@ PiLot.View.Tools = (function () {
 			).expandCollapse(true);
 			pageContent.querySelector('.btnAddRegion').addEventListener('click', this.btnAddRegion_click.bind(this));
 			this.plhRegions = pageContent.querySelector('.plhRegions');
+			this.editRegionDialog = new PiLot.View.Nav.EditRegionDialog();
+			this.editRegionDialog.on('save', this, this.regionDialog_save.bind(this));
 			const expandCollapseAdHoc = new PiLot.View.Common.ExpandCollapse(
 				pageContent.querySelector('.btnAdHocDownload'),
 				pageContent.querySelector('.pnlAdHocDownload')
@@ -679,9 +700,13 @@ PiLot.View.Tools = (function () {
 		},
 
 		showRegionsAsync: async function(){
+			this.plhRegions.clear();
 			const regions = await new PiLot.Service.Nav.RegionService().loadRegionsAsync();
 			for(let aRegion of regions){
-				new PiLot.View.Nav.RegionInfo(this.plhRegions).showRegion(aRegion);
+				const regionInfo = new PiLot.View.Nav.RegionInfo(this.plhRegions);
+				regionInfo.showRegion(aRegion);
+				regionInfo.on('edit', this, this.regionInfo_edit.bind(this));
+				regionInfo.on('delete', this, this.regionInfo_delete.bind(this));
 			}
 		},
 

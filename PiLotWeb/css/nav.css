@@ -35,6 +35,8 @@ body.night .startPageNav .navLiveRoute { box-shadow: none; }
 
 .miniMap {height:8em; width:8em; }
 
+.mapPoint {height:16px; width:16px; background-color:#32A330; border: 1px solid  #32A330; border-radius:8px;}
+
 .poiMarker, .osmPoiMarker { color:black;border:2px solid black; border-radius:25%; text-align:center; }
 .poiMarker { border-bottom-right-radius:0; background-color: rgba(255, 73, 170, 0.8); overflow:hidden; }
 .poiMarker.obstacle { background-color: rgba(255, 73, 86, 0.8); }

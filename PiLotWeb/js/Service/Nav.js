@@ -888,7 +888,32 @@ PiLot.Service.Nav = (function () {
 		 * @returns {Object[]} array of objects with id, name, coordinates
 		 */
 		loadRegionsAsync: async function(){
-			return await PiLot.Service.Common.ServiceHelper.getFromServerAsync('/Regions');
+			const regions = await PiLot.Service.Common.ServiceHelper.getFromServerAsync('/Regions');
+			return regions.sort((r1, r2) => r1.name.localeCompare(r2.name));
+		},
+
+		saveRegionAsync: async function(pRegion){
+			return await PiLot.Service.Common.ServiceHelper.putToServerAsync('/Regions', pRegion);
+		},
+
+		deleteRegionAsync: async function(pRegion){
+			return await PiLot.Service.Common.ServiceHelper.deleteFromServerAsync(`/Regions/${pRegion.id}`);
+		}
+	};
+
+	var TileSourceService = function(){};
+
+	TileSourceService.prototype = {
+
+		/** @returns {Map} with key = tileSource.name, value = tileSource */
+		readAllTileSourcesAsync : async function () {
+			const result = new Map();
+			const response = await PiLot.Service.Common.ServiceHelper.getFromServerAsync('/TileSources');
+			response.forEach(function (pItem) {
+				let tileSource = PiLot.Model.Nav.TileSource.fromData(pItem);
+				result.set(tileSource.getName(), tileSource);
+			});
+			return result;
 		}
 	};
 
@@ -898,7 +923,8 @@ PiLot.Service.Nav = (function () {
 		TrackService: TrackService,
 		OsmPoiLoader: OsmPoiLoader,
 		AnchorWatchService: AnchorWatchService,
-		RegionService: RegionService
+		RegionService: RegionService,
+		TileSourceService: TileSourceService
 	}
 
 })();
