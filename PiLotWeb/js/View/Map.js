@@ -2642,9 +2642,11 @@ PiLot.View.Map = (function () {
 				latLngs.push(latLng);
 				this.addPoint(latLng);
 			}
-			this.closePolygon();
-			let bounds = L.polygon(latLngs).getBounds();
-			this.map.fitBounds(bounds, {animate:false});
+			if(pCoordinates.length > 2){
+				this.closePolygon();
+				let bounds = L.polygon(latLngs).getBounds();
+				this.map.fitBounds(bounds, {animate:false});
+			}
 		},
 
 		addPoint: function(pLatLng){

@@ -69,11 +69,13 @@ namespace PiLot.Data.Files {
 		/// </summary>
 		public List<Region> ReadRegions() {
 			List<Region> result = new List<Region>();
-			FileInfo file = this.GetFile(true);
-			if (file.Exists) {
-				String fileContent = File.ReadAllText(file.FullName);
-				if (!String.IsNullOrEmpty(fileContent)) {
-					result = JsonSerializer.Deserialize<List<Region>>(fileContent);
+			lock (this.lockObject) {
+				FileInfo file = this.GetFile(true);
+				if (file.Exists) {
+					String fileContent = File.ReadAllText(file.FullName);
+					if (!String.IsNullOrEmpty(fileContent)) {
+						result = JsonSerializer.Deserialize<List<Region>>(fileContent);
+					}
 				}
 			}
 			result = result.OrderBy(r => r.Name).ToList();
