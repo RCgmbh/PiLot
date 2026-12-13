@@ -42,6 +42,7 @@ namespace PiLot.Utils.Gpio {
 			Byte status = statusData[0];
 			Boolean charging = this.CheckBit(status, 7);
 			Boolean fastCharging = this.CheckBit(status, 6);
+			Boolean constantVoltageCharge =  this.CheckBit(status, 0) && this.CheckBit(status, 1);
 			Boolean fullCharged = this.CheckBit(status, 0) && this.CheckBit(status, 2);
 			var vbusData = this.ReadBlock(0x10, 6);
 			UInt16 vbusVoltage = ToUInt16(vbusData[0], vbusData[1]);
@@ -63,7 +64,7 @@ namespace PiLot.Utils.Gpio {
 				Status = status,
 				Charging = charging,
 				FastCharging = fastCharging,
-				FullCharged = fullCharged,
+				FullCharged = fullCharged || constantVoltageCharge,
 				VbusVoltage = vbusVoltage,
 				VbusCurrent = vbusCurrent,
 				VbusPower = vbusPower,
