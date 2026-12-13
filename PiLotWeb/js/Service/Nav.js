@@ -407,8 +407,10 @@ PiLot.Service.Nav = (function () {
 			const startTime = pStartTime || 0;
 			const url = `/Tracks?startTime=${Math.round(startTime)}&endTime=${Math.round(pEndTime)}&isBoatTime=${pIsBoatTime}&readTrackPoints=${pReadTrackPoints}`;
 			const json = await PiLot.Service.Common.ServiceHelper.getFromServerAsync(url);
-			for (aTrackData of json) {
-				result.push(PiLot.Model.Nav.Track.fromData(aTrackData));
+			if (Array.isArray(json)) {
+				for (aTrackData of json) {
+					result.push(PiLot.Model.Nav.Track.fromData(aTrackData));
+				}
 			}
 			result.sort(function (x, y) {
 				return x.compareTo(y);
@@ -432,8 +434,10 @@ PiLot.Service.Nav = (function () {
 			const boatsString = pBoats ? pBoats.join(',') : '';
 			const url = `/Tracks/stats?startTime=${pStart || ''}&endTime=${pEnd || ''}&isBoatTime=${pIsBoatTime}&boats=${boatsString}&regionId=${pRegion || ''}`;
 			const json = await PiLot.Service.Common.ServiceHelper.getFromServerAsync(url);
-			for (aTrackData of json) {
-				result.push(PiLot.Model.Nav.Track.fromData(aTrackData));
+			if (Array.isArray(json)) {
+				for (aTrackData of json) {
+					result.push(PiLot.Model.Nav.Track.fromData(aTrackData));
+				}
 			}
 			return result;
 		},
@@ -521,15 +525,13 @@ PiLot.Service.Nav = (function () {
 			await this.ensureTrackSegmentTypesLoadedAsync();
 			const json = await PiLot.Service.Common.ServiceHelper.getFromServerAsync(`/Tracks/${pTrackId}/Segments`);
 			const language = PiLot.Utils.Language.getLanguage();
-			if (json !== null) {
-				if (Array.isArray(json)) {
-					result = [];
-					for (anItem of json) {
-						result.push(this.trackSegmentFromData(anItem, language));
-					}
-				} else {
-					PiLot.log('Did not get an array from TrackSegments endpoint.', 0);
+			if (Array.isArray(json)) {
+				result = [];
+				for (anItem of json) {
+					result.push(this.trackSegmentFromData(anItem, language));
 				}
+			} else {
+				PiLot.log('Did not get an array from TrackSegments endpoint.', 0);
 			}
 			return result;
 		},
@@ -552,15 +554,13 @@ PiLot.Service.Nav = (function () {
 			const url = `/TrackSegments?typeId=${pType}&start=${pStart || ''}&end=${pEnd || ''}&isBoatTime=${pIsBoatTime}&boats=${boatsString}&pageSize=${pPageSize}`
 			const json = await PiLot.Service.Common.ServiceHelper.getFromServerAsync(url);
 			const language = PiLot.Utils.Language.getLanguage();
-			if (json !== null) {
-				if (Array.isArray(json)) {
-					result = [];
-					for (anItem of json) {
-						result.push(this.trackSegmentFromData(anItem, language));
-					}
-				} else {
-					PiLot.log('Did not get an array from TrackSegments endpoint.', 0);
+			if (Array.isArray(json)) {
+				result = [];
+				for (anItem of json) {
+					result.push(this.trackSegmentFromData(anItem, language));
 				}
+			} else {
+				PiLot.log('Did not get an array from TrackSegments endpoint.', 0);
 			}
 			return result;
 		},
@@ -909,10 +909,12 @@ PiLot.Service.Nav = (function () {
 		readAllTileSourcesAsync : async function () {
 			const result = new Map();
 			const response = await PiLot.Service.Common.ServiceHelper.getFromServerAsync('/TileSources');
-			response.forEach(function (pItem) {
-				let tileSource = PiLot.Model.Nav.TileSource.fromData(pItem);
-				result.set(tileSource.getName(), tileSource);
-			});
+			if (Array.isArray(response)) {
+				response.forEach(function (pItem) {
+					let tileSource = PiLot.Model.Nav.TileSource.fromData(pItem);
+					result.set(tileSource.getName(), tileSource);
+				});
+			}
 			return result;
 		}
 	};
