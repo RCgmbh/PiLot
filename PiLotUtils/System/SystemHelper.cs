@@ -86,6 +86,7 @@ namespace PiLot.Utils.OS {
 					new String[]{"lsb_release","-a"},
 					new String[]{"uname","-a"},
 					new String[]{"free", ""},
+					new String[]{"df", "-h"}
 				};
 			} else {
 				commands = new List<String[]>(){
