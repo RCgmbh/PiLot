@@ -4,6 +4,7 @@ Description=PiLot Backup Client
 [Service]
 Type=simple
 WorkingDirectory=/opt/pilotbackupclient
+ExecStartPre=/bin/sleep 20
 ExecStart=dotnet /opt/pilotbackupclient/PiLot.Backup.Client.dll
 Restart=always
 RestartSec=300

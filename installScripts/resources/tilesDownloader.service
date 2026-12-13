@@ -4,6 +4,7 @@ Description=PiLot Tiles Downloader
 [Service]
 Type=simple
 WorkingDirectory=/opt/pilottilesdownloader
+ExecStartPre=/bin/sleep 30
 ExecStart=dotnet /opt/pilottilesdownloader/PiLot.TilesDownloader.dll
 Restart=always
 RestartSec=60
