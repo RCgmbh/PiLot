@@ -19,13 +19,18 @@ systemctl stop tilesDownloader
 echo installing application
 if [ ! -d /opt/pilottilesdownloader ]
 then
-        mkdir /opt/pilottilesdownloader
+	mkdir /opt/pilottilesdownloader
 fi
 mkdir temp
 tar zxf pilottilesdownloader_$1.tar.gz -C temp
+if [ -d /opt/pilottilesdownloader/runtimes ]
+then
+    rm -r /opt/pilottilesdownloader/runtimes
+fi
 mv temp/app/* /opt/pilottilesdownloader
 echo starting services
 systemctl start tilesDownloader
 echo cleaning up
 rm -r temp
+rm pilottilesdownloader_$1.tar.gz
 echo done

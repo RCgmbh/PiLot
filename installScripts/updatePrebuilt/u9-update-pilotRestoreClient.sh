@@ -24,4 +24,5 @@ tar zxf pilotrestoreclient_$1.tar.gz -C temp
 mv temp/app/* /opt/pilotrestoreclient
 echo cleaning up
 rm -r temp
+rm pilotrestoreclient_$1.tar.gz
 echo done
