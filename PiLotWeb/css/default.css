@@ -452,8 +452,8 @@ body.night .homeContainer > div { box-shadow: 0px 0px 6px -1px white; }
 #hamburger { text-align: center; }
 #hamburger > a { font-size: 1.5em; text-decoration: none; color: #fff; }
 
-a.btnUserInfo { color: #ccc; }
-a.btnUserInfo.active { color: #FFBF49; }
+button.btnUserInfo { color: #ccc; }
+button.btnUserInfo.active { color: #FFBF49; }
 #clock { font-weight: 600; color: #fff; }
 
 /*****************************************/

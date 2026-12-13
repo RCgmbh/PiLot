@@ -1111,7 +1111,7 @@ PiLot.View.Common = (function () {
 			this.updateInfo();
 		},
 
-		icon_click: function (pEvent) {
+		icon_click: function () {
 			this.menu.hidden = !this.menu.hidden;
 		},
 

@@ -208,7 +208,7 @@ PiLot.Templates.Common = {
 		`,
 
 	userMenuIcon: `
-		<a class="btnUserInfo vCenter icon" href="#" data-title="userinfo"><i class="icon-smile2"></i></a>
+		<button class="btnUserInfo linkButton vCenter icon" data-title="userinfo"><i class="icon-smile2"></i></button>
 	`,
 
 	userMenu: `
