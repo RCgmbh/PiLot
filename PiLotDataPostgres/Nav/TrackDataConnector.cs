@@ -558,7 +558,15 @@ namespace PiLot.Data.Postgres.Nav {
 
 		private String CoordinatesToPolygonWKT(List<LatLon> pCoordinates){
 			String result;
-				if(pCoordinates != null){
+			if(pCoordinates != null){
+				LatLon firstCoordinate = pCoordinates[0];
+				LatLon lastCoordinate = pCoordinates[pCoordinates.Count - 1];
+				if(
+					(lastCoordinate.Latitude != firstCoordinate.Latitude)
+					|| (lastCoordinate.Longitude != firstCoordinate.Longitude)
+				){
+					pCoordinates.Add(new LatLon(firstCoordinate.Latitude, firstCoordinate.Longitude));
+				}
 				String coordinatesWKT = String.Join(
 					",",
 					pCoordinates.Select((c)=> c.ToWKT()).ToArray()
