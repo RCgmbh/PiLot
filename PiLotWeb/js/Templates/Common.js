@@ -71,7 +71,7 @@ PiLot.Templates.Common = {
 			<div class="" style="overflow-wrap:anywhere;">
 				<div class="marginBottomSmall flexRow">
 					<span class="grow paddingAllSmall bold" data-text="errors"></span>
-					<a href="#" class="lnkCloseDialog noGrow paddingAllSmall"><i class="icon-cross"></i></a>
+					<button class="btnCloseDialog linkButton noGrow paddingAllSmall"><i class="icon-cross"></i></button>
 				</div>
 				<div class="pnlTemplate flexColumn" style="border:1px solid #ccc;border-radius:4px;padding:4px;margin:2px 0px;background-color:#f8f4f4;" hidden>
 					<div class="coreData flexRow">
@@ -87,7 +87,7 @@ PiLot.Templates.Common = {
 				</div>
 				<div class="plhErrors flexColumn paddingAllSmall marginBottomSmall"></div>
 			</div>
-			<div class="buttons paddingAllSmall reverse">
+			<div class="buttons paddingAllSmall marginBottom reverse">
 				<button class="btnClear semiBold"><span data-text="clearErrors"></span></button>
 			</div>
 		</div>`,

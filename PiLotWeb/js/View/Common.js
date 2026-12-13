@@ -1455,7 +1455,7 @@ PiLot.View.Common.ServiceErrorIcon = {
 		this.icoError = this.control.querySelector('.icoError');
 		this.errorDialog = PiLot.Utils.Common.createNode(PiLot.Templates.Common.serviceErrorsDialog);
 		this.overlayDialog = new PiLot.View.Common.OverlayDialog(this.errorDialog, {static: true});
-		this.errorDialog.querySelector('.lnkCloseDialog').addEventListener('click', this.icoCloseDialog_click.bind(this));
+		this.errorDialog.querySelector('.btnCloseDialog').addEventListener('click', this.icoCloseDialog_click.bind(this));
 		this.plhErrors = this.errorDialog.querySelector('.plhErrors');
 		this.pnlTemplate = this.errorDialog.querySelector('.pnlTemplate');
 		this.errorDialog.querySelector('.btnClear').addEventListener('click', this.btnClearErrors_click.bind(this));
