@@ -81,21 +81,21 @@ namespace PiLot.TilesDownloader {
 		}
 
 		private static async Task StartInteractiveSession(){
-			this.LoadData();
+			Program.LoadData();
 			List<Region> regions = Program.AskRegion();
 			await Program.StartTilesDownload(regions);
 		}
 
 		private static async Task StartBackgroundSession(){
-			if(Program.allRegions.Count > 0){
-				while(true){
-					this.LoadData();
+			while(true){
+				Program.LoadData();
+				if(Program.allRegions.Count > 0){
 					await Program.StartTilesDownload(Program.allRegions);
-					Thread.Sleep(Program.PAUSECOMPLETE);
-				}				
-			} else {
-				Program.output.GeneralInfo("PiLot.TilesDownloader: no regions found. Exiting.");
-			}			
+				} else {
+					Program.output.GeneralInfo("PiLot.TilesDownloader: no regions found. Exiting.");
+				}
+				Thread.Sleep(Program.PAUSECOMPLETE);
+			}			 
 		}
 
 		private static List<Region> AskRegion() {
