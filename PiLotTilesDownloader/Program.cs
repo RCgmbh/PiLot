@@ -46,16 +46,18 @@ namespace PiLot.TilesDownloader {
 
 		/// <summary>
 		/// Usage for interactive mode: dotnet PiLot.TilesDownloader.dll -i
+		/// Usage for verbose mode (only relevant in background mode): dotnet PiLot.TilesDownloader.dll -v
 		/// </summary>
 		/// <param name="args">i for interactive mode</param>
 		static async Task Main(string[] args) {
 			Program.Initialize();
 			List<String> argsList = args.ToList();
 			Boolean interactive = argsList.Any(a => a == "-i");
+			Boolean verbose = argsList.Any(a => a == "-v");
 			if (interactive) {
 				Program.output = new ConsoleOutput();
 			} else {
-				Program.output = new LogOutput();
+				Program.output = new LogOutput(verbose);
 			}
 			Program.output.ApplicationStarted();
 			if (interactive) {
@@ -79,6 +81,7 @@ namespace PiLot.TilesDownloader {
 		}
 
 		private static async Task StartInteractiveSession(){
+			this.LoadData();
 			List<Region> regions = Program.AskRegion();
 			await Program.StartTilesDownload(regions);
 		}
@@ -86,6 +89,7 @@ namespace PiLot.TilesDownloader {
 		private static async Task StartBackgroundSession(){
 			if(Program.allRegions.Count > 0){
 				while(true){
+					this.LoadData();
 					await Program.StartTilesDownload(Program.allRegions);
 					Thread.Sleep(Program.PAUSECOMPLETE);
 				}				
@@ -122,11 +126,14 @@ namespace PiLot.TilesDownloader {
 		}
 
 		private static void Initialize(){
-			Program.LoadTileSources();
-			Program.LoadRegions();
 			Program.tileDataConnector = TileDataConnector.Instance;
 			Program.PrepareHttpClient();
-		}		
+		}
+
+		private static void LoadData(){
+			Program.LoadTileSources();
+			Program.LoadRegions();
+		}	
 
 		private static void LoadTileSources() {
 			String configDir = ConfigurationManager.AppSettings["configDir"];

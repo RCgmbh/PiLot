@@ -10,10 +10,15 @@ namespace PiLot.TilesDownloader {
 
 	public class LogOutput: IOutput{
 
+		private Boolean verbose = false;
 		private TilesCounter totalTilesCounter;
 		private TilesCounter regionTilesCounter;
 		private TilesCounter tileSourceTilesCounter;
 		private TilesCounter zoomLevelTilesCounter;
+
+		public LogOutput(Boolean pVerbose){
+			this.verbose = pVerbose;
+		}
 
 		public void ApplicationStarted(){
 			this.totalTilesCounter = new TilesCounter();
@@ -56,10 +61,12 @@ namespace PiLot.TilesDownloader {
 		public void ZoomLevelDownloadStarted (Region pRegion, TileSource pTileSource, Int32 pZoom){}
 
 		public void ZoomLevelDownloadEnded (Region pRegion, TileSource pTileSource, Int32 pZoom){
-			this.LogInfo($"{pRegion.Name} → {pTileSource.Name} → {pZoom} completed");
-			this.LogInfo($"Missing: {this.zoomLevelTilesCounter.Missing}, outdated: {this.zoomLevelTilesCounter.Outdated}, up-to-date: {this.zoomLevelTilesCounter.UpToDate}, errors: {this.totalTilesCounter.Error}");
-			this.LogInfo($"Avg tile age: {this.zoomLevelTilesCounter.AverageAge:F1} days");
-			this.zoomLevelTilesCounter.Reset();
+			if(this.verbose){
+				this.LogInfo($"{pRegion.Name} → {pTileSource.Name} → {pZoom} completed");
+				this.LogInfo($"Missing: {this.zoomLevelTilesCounter.Missing}, outdated: {this.zoomLevelTilesCounter.Outdated}, up-to-date: {this.zoomLevelTilesCounter.UpToDate}, errors: {this.totalTilesCounter.Error}");
+				this.LogInfo($"Avg tile age: {this.zoomLevelTilesCounter.AverageAge:F1} days");
+				this.zoomLevelTilesCounter.Reset();
+			}
 		}
 
 		public void TileDownloadStarted (String pUrl){}
@@ -95,7 +102,9 @@ namespace PiLot.TilesDownloader {
         public void TileDownloadPaused(){}
 
 		public void GeneralInfo (String pMessage){
-			this.LogInfo(pMessage);
+			if(this.verbose){
+				this.LogInfo(pMessage);
+			}
 		}
 
 		public void GeneralError (String pMessage){
