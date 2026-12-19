@@ -61,9 +61,9 @@ PiLot.Templates.Common = {
 	`,
 
 	serviceErrorIcon: `
-		<div class="vCenter" style="width:2.25em;" hidden>
-			<a class="icoError icon red" href="#"><i class="icon-notification"></i></a>
-		</div>
+		<button class="vCenter linkButton" style="width:2.25em;" hidden>
+			<div class="icoError icon red"><i class="icon-notification"></i></div>
+		</button>
 	`,
 
 	serviceErrorsDialog:`
