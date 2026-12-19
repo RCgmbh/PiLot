@@ -236,6 +236,8 @@ namespace PiLot.TilesDownloader {
 						result = DownloadResult.Error;
 						Program.output.GeneralError($"Error saving tile. Result: {saveResult}, url: {url}");
 					}
+				} else if (response.StatusCode == System.Net.HttpStatusCode.NoContent) {
+					result = DownloadResult.Ok;
 				} else {
 					result = DownloadResult.Error;
 					Program.output.GeneralError($"{response.StatusCode}: {url}");
