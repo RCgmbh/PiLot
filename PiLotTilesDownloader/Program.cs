@@ -107,12 +107,11 @@ namespace PiLot.TilesDownloader {
 				for (Int32 i = 0; i < Program.allRegions.Count; i++) {
 					Console.WriteLine($"{i + 1}: {Program.allRegions[i].Name}");
 				}
-				Char input = (Console.ReadKey().KeyChar);
-				Console.WriteLine();
-				if (input == '0') {
+				string input = Console.ReadLine();
+				if (input == "0") {
 					valid = true;
 					result = Program.allRegions;
-				} else if (Int32.TryParse(input.ToString(), out Int32 inputNumber) && inputNumber > 0 && inputNumber <= Program.allRegions.Count) {
+				} else if (Int32.TryParse(input, out Int32 inputNumber) && inputNumber > 0 && inputNumber <= Program.allRegions.Count) {
 					valid = true;
 					result = new List<Region> { Program.allRegions[inputNumber - 1] };
 				} else {
