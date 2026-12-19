@@ -39,7 +39,9 @@ namespace PiLot.TilesDownloader {
 		}   
 
 		public void RegionDownloadStarted (Region pRegion){
-			this.LogInfo($"Starting region {pRegion.Name}");
+			if(this.verbose){
+				this.LogInfo($"Starting region {pRegion.Name}");
+			}
 		}
 
 		public void RegionDownloadEnded (Region pRegion){
@@ -52,10 +54,12 @@ namespace PiLot.TilesDownloader {
 		public void TileSourceDownloadStarted (Region pRegion, TileSource pTileSource){}
 
 		public void TileSourceDownloadEnded (Region pRegion, TileSource pTileSource){
-			this.LogInfo($"{pRegion.Name} → {pTileSource.Name} completed");
-			this.LogInfo($"Missing: {this.tileSourceTilesCounter.Missing}, outdated: {this.tileSourceTilesCounter.Outdated}, up-to-date: {this.tileSourceTilesCounter.UpToDate}, errors: {this.totalTilesCounter.Error}");
-			this.LogInfo($"Avg tile age: {this.tileSourceTilesCounter.AverageAge:F1} days");
-			this.tileSourceTilesCounter.Reset();
+			if(this.verbose){
+				this.LogInfo($"{pRegion.Name} → {pTileSource.Name} completed");
+				this.LogInfo($"Missing: {this.tileSourceTilesCounter.Missing}, outdated: {this.tileSourceTilesCounter.Outdated}, up-to-date: {this.tileSourceTilesCounter.UpToDate}, errors: {this.totalTilesCounter.Error}");
+				this.LogInfo($"Avg tile age: {this.tileSourceTilesCounter.AverageAge:F1} days");
+				this.tileSourceTilesCounter.Reset();
+			}
 		}
 
 		public void ZoomLevelDownloadStarted (Region pRegion, TileSource pTileSource, Int32 pZoom){}
