@@ -71,8 +71,8 @@ namespace PiLot.Sensors {
 		public void TimerTask() {
 			Int32 timestamp = DateTimeHelper.ToUnixTime(DateTime.UtcNow);
 			if ((this.nextActionTimestamp == null) || (timestamp >= this.nextActionTimestamp)) {
+				this.nextActionTimestamp = timestamp + this.interval;
 				this.PerformReading();
-				this.nextActionTimestamp = (this.nextActionTimestamp ?? timestamp) + this.interval;
 			}
 		}
 	}
