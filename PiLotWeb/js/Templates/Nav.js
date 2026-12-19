@@ -469,7 +469,17 @@ PiLot.Templates.Nav = {
 					<input type="text" class="tbMaxAge input3" />
 				</div>
 			</div>
-			<div class="flex">
+			<div class="flex borderLight flexColumn">
+				<div class="paddingAllSmall flexRowWrap">
+					<label class="marginRight">
+						<input type="radio" name="rblOnlineOfflineTiles" class="rblOnlineOfflineTiles" value="0" checked />
+						<span data-text="showOfflineMaps"></span>
+					</label>
+					<label class="marginRight">
+						<input type="radio" name="rblOnlineOfflineTiles" class="rblOnlineOfflineTiles" value="1" />
+						<span data-text="showOnlineMaps"></span>
+					</label>
+				</div>
 				<div class="plhMap" style="width:100%; height: 65vh;"></div>
 			</div>
 			<div class="buttons reverse paddingAll">

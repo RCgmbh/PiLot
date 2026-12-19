@@ -2709,8 +2709,11 @@ PiLot.View.Nav = (function () {
 		}
 	};
 
-	
-
+	/**
+	 * A control showing compact information about a region, including the tile sources to download
+	 * and update automatically, as well as a mini map.
+	 * @param {HTMLElement} pContainer 
+	 */
 	var RegionInfo = function(pContainer){
 		this.container = pContainer;
 		this.region = null;
@@ -2770,12 +2773,30 @@ PiLot.View.Nav = (function () {
 				this.lblZoomLevels.innerText = `${this.region.downloadMinZoom} - ${this.region.downloadMaxZoom}`;
 			}
 			this.lblMaxAge.innerText = this.region.downloadOutdatedDays || '';
-			this.showMap(this.region.coordinates)
+			this.showMapAsync(this.region)
 		},
 
-		showMap: async function(pCoordinates){
-			const map = new PiLot.View.Map.Seamap(this.plhMap, {clean: true, pois:false, persistMapState: false});
+		showMapAsync: async function(){
+			const map = new PiLot.View.Map.Seamap(this.plhMap, {customLayers:true, clean: true, pois:false, persistMapState: false});
 			await map.showAsync();
+			this.setMapLayersAsync(map, this.region.downloadTileSources || []);
+			this.showPolygon(map.getLeafletMap(), this.region.coordinates);
+		},
+
+		setMapLayersAsync: async function(pMap, pTileSources){
+			const allTileSources = await PiLot.Service.Nav.TileSourceService.getInstance().getAllTileSourcesAsync();
+			if(pTileSources.length){
+				for(let aTileSourceName of pTileSources){
+					if(allTileSources.has(aTileSourceName)){
+						pMap.addTileLayer(allTileSources.get(aTileSourceName));
+					}
+				}
+			} else {
+				pMap.addTileLayer([...allTileSources][0][1]);
+			}
+		},
+
+		showPolygon: function(pLeafletMap, pCoordinates){
 			if(pCoordinates.length > 1){
 				const latLngs = [];
 				for(let i = 0; i < pCoordinates.length; i++){
@@ -2789,8 +2810,8 @@ PiLot.View.Nav = (function () {
 						latLngs.push([pCoordinates[i].latitude, pCoordinates[i].longitude]);
 					}
 				}
-				const polygon = new L.Polygon(latLngs, PiLot.Templates.Nav.regionPolygonOptions).addTo(map.getLeafletMap());
-				map.getLeafletMap().fitBounds(polygon.getBounds(), {animate:false});
+				const polygon = new L.Polygon(latLngs, PiLot.Templates.Nav.regionPolygonOptions).addTo(pLeafletMap);
+				pLeafletMap.fitBounds(polygon.getBounds(), {animate:false});
 			}
 		}
 	};
@@ -2799,14 +2820,14 @@ PiLot.View.Nav = (function () {
 
 		this.overlayDialog = null;		// PiLot.View.Common.OverlayDialog
 		this.tbName = null;
-		this.plhTileSources = null;
-		this.cblTileSources = null;
+		this.TileSourcesSelector = null;
 		this.tbMinZoom = null;
 		this.tbMaxZoom = null;
 		this.tbMaxAge = null;
 		this.plhMap = null;
 		this.map = null;
 		this.polygonEditor = null;
+		this.showOnlineMaps = false;
 		this.observable = null;
 
 		this.initialize();
@@ -2817,7 +2838,6 @@ PiLot.View.Nav = (function () {
 
 		initialize: function(){
 			this.observable = new PiLot.Utils.Common.Observable(['save']);
-			this.cblTileSources = [];
 			this.region = null;
 			this.draw();
 		},
@@ -2825,6 +2845,19 @@ PiLot.View.Nav = (function () {
 		/// registers an observer which will be called when pEvent happens
 		on: function(pEvent, pObserver, pFunction){
 			this.observable.addObserver(pEvent, pObserver, pFunction)
+		},
+
+		tileSourcesSelctor_ready: function(){
+			this.selectRegionTileSources();
+		},
+
+		tileSourcesSelector_change: function(pTileSource){
+			this.showMapLayersAsync();
+		},
+
+		rblOnlineOfflineTiles_change: function(pSender){
+			this.showOnlineMaps = pSender.value == '1';
+			this.showMapLayersAsync();
 		},
 
 		btnSave_click: function(){
@@ -2839,39 +2872,27 @@ PiLot.View.Nav = (function () {
 			const control = PiLot.Utils.Common.createNode(PiLot.Templates.Nav.editRegionDialog);
 			this.overlayDialog = new PiLot.View.Common.OverlayDialog(control);
 			this.tbName = control.querySelector('.tbName');
-			this.plhTileSources = control.querySelector('.plhTileSources');
 			this.tbMinZoom = control.querySelector('.tbMinZoom');
 			this.tbMaxZoom = control.querySelector('.tbMaxZoom');
 			this.tbMaxAge = control.querySelector('.tbMaxAge');
+			const rblOnlineOfflineTiles = control.querySelectorAll('.rblOnlineOfflineTiles');
+			for (let rbOnlineOfflineTiles of rblOnlineOfflineTiles) {
+				rbOnlineOfflineTiles.addEventListener('change', this.rblOnlineOfflineTiles_change.bind(this, rbOnlineOfflineTiles));
+			}
 			this.plhMap = control.querySelector('.plhMap');
 			control.querySelector('.btnSave').addEventListener('click', this.btnSave_click.bind(this));
 			control.querySelector('.btnCancel').addEventListener('click', this.btnCancel_click.bind(this));
+			this.tileSourcesSelctor = new TileSourcesSelector(control.querySelector('.plhTileSources'));
+			this.tileSourcesSelctor.on('ready', this, this.tileSourcesSelctor_ready.bind(this));
+			this.tileSourcesSelctor.on('select', this, this.tileSourcesSelector_change.bind(this));
+			this.tileSourcesSelctor.on('unselect', this, this.tileSourcesSelector_change.bind(this));
 			this.showMapAsync();
-			this.fillTileSourcesAsync();
-		},
-
-		fillTileSourcesAsync: async function(){
-			this.plhTileSources.clear();
-			const allTileSources = await new PiLot.Service.Nav.TileSourceService().readAllTileSourcesAsync();;
-			this.cblTileSources = [];
-			for (let aTileSource of allTileSources) {
-				let control = PiLot.Utils.Common.createNode(PiLot.Templates.Common.checkbox);
-				let checkbox = control.querySelector('input');
-				checkbox.value = aTileSource[0];
-				control.querySelector('.lblLabel').innerText = aTileSource[0];
-				this.plhTileSources.appendChild(control);
-				this.cblTileSources.push(checkbox);
-			}
-			if (this.region != null){
-				// show region tile sources
-			}
 		},
 
 		setRegion: function(pRegion){
 			this.region = pRegion;
 			if(this.region){
 				this.tbName.value = pRegion.name;
-				this.setSelectedTileSources(pRegion.downloadTileSources || []);
 				this.tbMinZoom.value = pRegion.downloadMinZoom || '';
 				this.tbMaxZoom.value = pRegion.downloadMaxZoom || '';
 				this.tbMaxAge.value = pRegion.downloadOutdatedDays || '';
@@ -2880,39 +2901,49 @@ PiLot.View.Nav = (function () {
 				}
 			} else {
 				this.tbName.value = '';
-				this.setSelectedTileSources([]);
 				this.tbMinZoom.value = '';
 				this.tbMaxZoom.value = '';
 				this.tbMaxAge.value = '';
 				this.polygonEditor.setCoordinates([]);
 			}
+			this.selectRegionTileSources();
+			this.map && this.showMapLayersAsync();
 		},
 
-		setSelectedTileSources: function(pTileSources){
-			this.cblTileSources.forEach(function (cb) {
-				cb.checked = pTileSources.indexOf(cb.value) >= 0;
-			}.bind(this));
-		},
-
-		getSelectedTileSources: function(){
-			const result = [];
-			for(let aCheckbox of this.cblTileSources){
-				aCheckbox.checked && result.push(aCheckbox.value);
+		selectRegionTileSources: function(){
+			if(this.region !== null){
+				this.tileSourcesSelctor.setSelectedTileSources(this.region.downloadTileSources || []);
+			} else{
+				this.tileSourcesSelctor.setSelectedTileSources([]);
 			}
-			return result;
 		},
 
 		showMapAsync: async function(){
-			this.map = new PiLot.View.Map.Seamap(this.plhMap, {persistMapState: false});
+			this.map = new PiLot.View.Map.Seamap(this.plhMap, {customLayers:true, pois:false, persistMapState: false});
 			await this.map.showAsync();
-			// todo: set tileSources according to region, remove tileSource selector from map
+			await this.showMapLayersAsync();
 			this.polygonEditor = new PiLot.View.Map.MapPolygonEditor(this.map.getLeafletMap());
+		},
+
+		showMapLayersAsync: async function(){
+			this.map.clearTileLayers();
+			const allTileSources = await PiLot.Service.Nav.TileSourceService.getInstance().getAllTileSourcesAsync();
+			const selectedTileSources = this.tileSourcesSelctor.getSelectedTileSources()
+			if(selectedTileSources.length){
+				for(let aTileSourceName of selectedTileSources){
+					if(allTileSources.has(aTileSourceName)){
+						this.map.addTileLayer(allTileSources.get(aTileSourceName), this.showOnlineMaps);
+					}
+				}
+			} else {
+				this.map.addTileLayer([...allTileSources][0][1]);
+			}
 		},
 
 		saveData: function(){
 			this.region = this.region || {id: null};
 			this.region.name = this.tbName.value || '--';
-			this.region.downloadTileSources = this.getSelectedTileSources();
+			this.region.downloadTileSources = this.tileSourcesSelctor.getSelectedTileSources();
 			this.region.downloadMinZoom = RC.Utils.getNumericValue(this.tbMinZoom);
 			this.region.downloadMaxZoom = RC.Utils.getNumericValue(this.tbMaxZoom);
 			this.region.downloadOutdatedDays = RC.Utils.getNumericValue(this.tbMaxAge);
@@ -2934,8 +2965,70 @@ PiLot.View.Nav = (function () {
 		}
 	};
 
-	/// The control to be used on the start page, showing telemetry and
-	/// route information
+	/**
+	 * A list of checkboxes showing all defined tile sources, allowing to select tile sources.
+	 * Events are fired as soon as the list is ready, and when a tile source has been selected
+	 * or unselected.
+	 * @param {HTMLElement} pContainer 
+	 */
+	var TileSourcesSelector = function(pContainer){
+		this.container = pContainer;
+		this.cblTileSources = null;
+		this.observable = null;
+		this.initialize();
+	};
+
+	TileSourcesSelector.prototype = {
+
+		initialize: function(){
+			this.observable = new PiLot.Utils.Common.Observable(['ready', 'select', 'unselect']);
+			this.cblTileSources = [];
+			this.drawAsync();
+		},
+
+		/** @param {String} pEvent - 'ready', 'select', 'unselect' */
+		on: function(pEvent, pObserver, pFunction){
+			this.observable.addObserver(pEvent, pObserver, pFunction)
+		},
+
+		checkbox_change: function(pTileSource, pEvent){
+			const event = pEvent.target.checked ? 'select' : 'unselect';
+			this.observable.fire(event, pTileSource);
+		},
+
+		drawAsync: async function(){
+			const allTileSources = await PiLot.Service.Nav.TileSourceService.getInstance().getAllTileSourcesAsync();
+			this.container.clear();
+			for (const [aTileSourceName, aTileSource] of allTileSources) {
+				let control = PiLot.Utils.Common.createNode(PiLot.Templates.Common.checkbox);
+				let checkbox = control.querySelector('input');
+				checkbox.value = aTileSourceName;
+				checkbox.addEventListener('change', this.checkbox_change.bind(this, aTileSource));
+				control.querySelector('.lblLabel').innerText = aTileSourceName;
+				this.container.appendChild(control);
+				this.cblTileSources.push(checkbox);
+			}
+			this.observable.fire('ready', this.region);
+		},
+
+		/** @param {String[]} pTileSources - the names of the tile sources to select */
+		setSelectedTileSources: function(pTileSources){
+			this.cblTileSources.forEach(function (cb) {
+				cb.checked = pTileSources.indexOf(cb.value) >= 0;
+			}.bind(this));
+		},
+
+		/** @returns {String[]} - the names of the selected TileSources */
+		getSelectedTileSources: function(){
+			const result = [];
+			for(let aCheckbox of this.cblTileSources){
+				aCheckbox.checked && result.push(aCheckbox.value);
+			}
+			return result;
+		}
+	};
+
+	/// The control to be used on the start page, showing map, navigation, logbook, sensors
 	var StartPageNav = function (pContainer, pStartPage, pGpsObserver) {
 		this.container = pContainer;
 		this.startPage = pStartPage;
@@ -3200,6 +3293,7 @@ PiLot.View.Nav = (function () {
 		CategoriesDropDown: CategoriesDropDown,
 		RegionInfo: RegionInfo,
 		EditRegionDialog:EditRegionDialog,
+		TileSourcesSelector: TileSourcesSelector,
 		StartPageNav: StartPageNav
 	};
 

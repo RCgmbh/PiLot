@@ -901,11 +901,29 @@ PiLot.Service.Nav = (function () {
 		}
 	};
 
-	var TileSourceService = function(){};
+	var tileSourceServiceInstance = null;
+
+	var TileSourceService = function(){
+
+		this.allTileSources = null;
+
+	};
 
 	TileSourceService.prototype = {
 
-		/** @returns {Map} with key = tileSource.name, value = tileSource */
+		/**
+		 * Gets the cached Map of TileSources 
+		 * @returns {Map} with key = tileSource.name, value = tileSource
+		 * */
+		getAllTileSourcesAsync: async function(){
+			this.allTileSources = this.allTileSources || await this.readAllTileSourcesAsync();
+			return this.allTileSources;
+		},
+
+		/**
+		 * reads the Map of TileSources from the backend
+		 * @returns {Map} with key = tileSource.name, value = tileSource 
+		 * */
 		readAllTileSourcesAsync : async function () {
 			const result = new Map();
 			const response = await PiLot.Service.Common.ServiceHelper.getFromServerAsync('/TileSources');
@@ -917,6 +935,14 @@ PiLot.Service.Nav = (function () {
 			}
 			return result;
 		}
+	};
+
+	/** Singleton accessor returning the current instance of the TileSourceService object */
+    TileSourceService.getInstance = function(){
+        if(tileSourceServiceInstance === null){
+            tileSourceServiceInstance = new TileSourceService();
+        }
+        return tileSourceServiceInstance;
 	};
 
     /// Returning the class and static method definitions

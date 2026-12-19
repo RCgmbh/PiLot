@@ -187,12 +187,10 @@ PiLot.View.Map = (function () {
 
 		/** Removes all map layers and adds the selected ones, making sure the layers are added in the right order */
 		showHideMapLayersAsync: async function () {
-			const tileSources = await this.mapLayersSettings.getAllTileSourcesAsync();
+			const allTileSources = await PiLot.Service.Nav.TileSourceService.getInstance().getAllTileSourcesAsync();
 			const settings = await this.mapLayersSettings.getSettingsAsync();
-			Array.from(this.mapLayers.keys()).forEach(function (aKey) {
-				this.removeTileLayer(aKey);
-			}.bind(this));
-			for (const [tileSourceName, tileSource] of tileSources) {
+			this.clearTileLayers();
+			for (const [tileSourceName, tileSource] of allTileSources) {
 				if (settings.tileSourceNames.includes(tileSourceName)) {
 					this.addTileLayer(tileSource);
 				}
@@ -224,22 +222,25 @@ PiLot.View.Map = (function () {
 		 * @returns {L.TileLayer}
 		 * */
 		addTileLayer: function (pTileSource, pUseOnlineUrl = false) {
-			let url = pUseOnlineUrl ? pTileSource.getOnlineUrl() : pTileSource.getLocalUrl();
-			if ((url.indexOf('https://') !== 0) && (url.indexOf('http://') !== 0)) {
-				url = PiLot.Service.Common.ServiceHelper.toLocalUrl(url);
-			}
-			var layer = L.tileLayer.fallback(
-			//var layer = L.tileLayer(
-				url,
-				{
-					minZoom: pTileSource.getMinZoom(),
-					maxZoom: pTileSource.getMaxZoom(),
-					maxNativeZoom: pTileSource.getMaxZoom(),
-					attribution: this.attribution
+			let layer = null;
+			if(!this.mapLayers.has(pTileSource.getName())){
+				let url = pUseOnlineUrl ? pTileSource.getOnlineUrl() : pTileSource.getLocalUrl();
+				if ((url.indexOf('https://') !== 0) && (url.indexOf('http://') !== 0)) {
+					url = PiLot.Service.Common.ServiceHelper.toLocalUrl(url);
 				}
-			);
-			this.leafletMap.addLayer(layer);
-			this.mapLayers.set(pTileSource.getName(), layer);
+				layer = L.tileLayer.fallback(
+				//var layer = L.tileLayer(
+					url,
+					{
+						minZoom: pTileSource.getMinZoom(),
+						maxZoom: pTileSource.getMaxZoom(),
+						maxNativeZoom: pTileSource.getMaxZoom(),
+						attribution: this.attribution
+					}
+				);
+				this.leafletMap.addLayer(layer);
+				this.mapLayers.set(pTileSource.getName(), layer);
+			}
 			return layer;
 		},
 
@@ -252,6 +253,13 @@ PiLot.View.Map = (function () {
 				this.leafletMap.removeLayer(this.mapLayers.get(pTileSourceName));
 				this.mapLayers.delete(pTileSourceName);
 			}			
+		},
+
+		/** Removes all tile layers */
+		clearTileLayers: function(){
+			for(const [aMapLayerName, aMapLayer] of this.mapLayers){
+				this.removeTileLayer(aMapLayerName);
+			}
 		},
 
 		/** adds the nauticScale to the map */
@@ -493,7 +501,7 @@ PiLot.View.Map = (function () {
 	var MapLayersSettings = function () {
 		this.currentSettings = null;		// Object with tileSourceNames: [], poisMinZoomLevel: number, categoryIds: [], featureIds: []
 		this.allTileSources = null;			// Map, as it comes from the service (key: name, value: tileSource)
-		this.tileSourceCheckboxes = null;	// Map with key = tileSource, value = checkbox
+		this.tileSourcesSelector = null;	// PiLot.View.Nav.TileSourcesSelector
 		this.allCategories = null;			// Map, as it comes from the service (key: id, value: category)
 		this.categoryCheckboxes = null;		// Map with key = category, value = {checkbox: HTMLInputControl, control: HTMLElement, selectedChildren: number};
 		this.allFeatures = null;			// Map, as it comes from the service (key: id, value: feature)
@@ -523,13 +531,12 @@ PiLot.View.Map = (function () {
 			this.observable.addObserver(pEvent, pObserver, pFunction);
 		},
 
-		/**
-		 * Handles changes of the tile source checkboxes
-		 * @param {PiLot.Model.Nav.TileSource} pTileSource
-		 * @param {Event} e
-		 */
-		cbTileSource_change: function (pTileSource, e) {
-			this.setTileSourceSelected(pTileSource, e.target.checked);
+		tileSourcesSelector_select:function(pTileSource){
+			this.setTileSourceSelected(pTileSource, true);
+		},
+
+		tileSourcesSelector_unselect:function(pTileSource){
+			this.setTileSourceSelected(pTileSource, false);
 		},
 
 		cbShowPois_change: function(e){
@@ -583,12 +590,6 @@ PiLot.View.Map = (function () {
 			return this.currentSettings;
 		},
 
-		/** We abuse this class to get access to the map of all tile sources, which will usually be preloaded */
-		getAllTileSourcesAsync: async function () {
-			await this.ensureTileSourcesAsync();
-			return this.allTileSources;
-		},
-
 		/** Draws the form. Async (and therefore not called in initialize()) because it triggers loading the categories. */
 		drawAsync: async function () {
 			await this.loadSettingsAsync();
@@ -625,18 +626,12 @@ PiLot.View.Map = (function () {
 		/** Creates a checkbox list for all tile sources */
 		drawTileSourcesAsync: async function () {
 			await this.ensureTileSourcesAsync();
-			this.tileSourceCheckboxes = new Map();
-			const plhTileSources = this.control.querySelector('.plhTileSources');
-			plhTileSources.clear();
-			for (const [tileSourceName, tileSource] of this.allTileSources) {
-				const cbControl = PiLot.Utils.Common.createNode(PiLot.Templates.Common.checkbox);
-				const cbTileSource = cbControl.querySelector('.cbCheckbox');
-				cbTileSource.checked = this.currentSettings.tileSourceNames.includes(tileSourceName);
-				cbTileSource.addEventListener('change', this.cbTileSource_change.bind(this, tileSource));
-				cbControl.querySelector('.lblLabel').innerText = tileSourceName;
-				plhTileSources.appendChild(cbControl);				
-				this.tileSourceCheckboxes.set(tileSource, cbTileSource);				
-			}
+			this.tileSourcesSelector = new PiLot.View.Nav.TileSourceSelector(this.control.querySelector('.plhTileSources'));
+			this.tileSourcesSelector.on('ready', function(){
+				this.tileSourcesSelector.setSelectedTileSources(this.currentSettings.tileSourceNames);
+			}.bind(this));
+			this.tileSourcesSelector.on('select', this.tileSourcesSelector_select.bind(this));
+			this.tileSourcesSelector.on('unselect', this.tileSourcesSelector_unselect.bind(this));
 		},
 
 		/** 
@@ -712,7 +707,7 @@ PiLot.View.Map = (function () {
 
 		/** Makes sure the map of all tile sources has been loaded. */
 		ensureTileSourcesAsync: async function () {
-			this.allTileSources = this.allTileSources || await new PiLot.Service.Nav.TileSourceService().readAllTileSourcesAsync();
+			this.allTileSources = this.allTileSources || await PiLot.Service.Nav.TileSourceService.getInstance().readAllTileSourcesAsync();
 		},
 
 		/** Makes sure the map of all categories has been loaded. */
