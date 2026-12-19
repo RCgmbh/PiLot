@@ -626,12 +626,12 @@ PiLot.View.Map = (function () {
 		/** Creates a checkbox list for all tile sources */
 		drawTileSourcesAsync: async function () {
 			await this.ensureTileSourcesAsync();
-			this.tileSourcesSelector = new PiLot.View.Nav.TileSourceSelector(this.control.querySelector('.plhTileSources'));
-			this.tileSourcesSelector.on('ready', function(){
+			this.tileSourcesSelector = new PiLot.View.Nav.TileSourcesSelector(this.control.querySelector('.plhTileSources'));
+			this.tileSourcesSelector.on('ready', this, function(){
 				this.tileSourcesSelector.setSelectedTileSources(this.currentSettings.tileSourceNames);
 			}.bind(this));
-			this.tileSourcesSelector.on('select', this.tileSourcesSelector_select.bind(this));
-			this.tileSourcesSelector.on('unselect', this.tileSourcesSelector_unselect.bind(this));
+			this.tileSourcesSelector.on('select', this, this.tileSourcesSelector_select.bind(this));
+			this.tileSourcesSelector.on('unselect', this, this.tileSourcesSelector_unselect.bind(this));
 		},
 
 		/** 
