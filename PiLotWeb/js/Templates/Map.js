@@ -161,6 +161,11 @@ PiLot.Templates.Map = {
 			<div class="time"></div>
 		</div>`,
 
+	mapSilverZoomSlider: `
+		<div>
+			<input type="range" class="slider silverZoomSlider" min="0" max="0.4" step="0.2" value="0" orient="vertical" />
+		</div>`,
+
 	startPageMap: `
 		<div class="divMap navMap border fullHeight" hidden style="flex-grow:1;"></div>
 		<a href="#" class="tile noBorder stretch" hidden>

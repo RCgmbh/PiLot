@@ -56,6 +56,9 @@ PiLot.View.Map = (function () {
 		this.minZoom = 3;  // default minZoom
 		this.maxZoom = 17; // default maxZoom
 		this.maxNativeZoom = 17; // default maxNativeZoom
+		this.silverZoomSlider = null;
+		this.silverZoom = 0;
+		this.silverZoomTimeout = null;
 		this.attribution = '<a href="http://openstreetmap.com" target="_blank">OSM</a> | <a href="http://openseamap.org" target="_blank">OpenSeaMap</a>';
 		this.observable = null;				
 		this.initialize();
@@ -79,6 +82,27 @@ PiLot.View.Map = (function () {
 		 * */
 		on: function(pEvent, pObserver, pFunction){
 			this.observable.addObserver(pEvent, pObserver, pFunction);
+		},
+
+		leafletMap_zoomend: function(e){
+			this.silverZoomTimeout && window.clearTimeout(this.silverZoomTimeout);
+			this.silverZoomTimeout = window.setTimeout(this.silverZoom_timeout.bind(this), 150);
+			this.saveMapStatus();
+		},
+
+		silverZoomSlider_change: function(pZoom){
+			this.setSilverZoom(pZoom);
+			this.applySilverZoom();
+		},
+
+		silverZoom_timeout: function(){
+			this.applySilverZoom();
+		},
+
+		/** handles the end of map move. Sanitizes and saves the map position */
+		leafletMap_moveEnd: function () {
+			this.sanitizePosition();
+			this.saveMapStatus();
 		},
 
 		icoMapLayers_click: function (e) {
@@ -128,10 +152,20 @@ PiLot.View.Map = (function () {
 			}
 			if (!this.isMapLoaded) {
 				PiLot.log("PiLot.Nav.Map.DrawMap", 3);
-				this.leafletMap = new L.Map(this.mapContainer, { zoomControl: false, attributionControl:true });
+				const options = {
+					zoomControl: false,
+					attributionControl:true,
+					zoomSnap:0.2,
+					zoomDelta:1,
+					wheelDebounceTime: 40,
+					wheelPxPerZoomLevel: 30,
+					zoomAnimation: true
+				};
+				this.leafletMap = new L.Map(this.mapContainer, options);
 				this.zoomControl = new L.control.zoom({ position: 'topright' });
 				this.zoomControl.addTo(this.leafletMap);
 				if(!this.options.clean){
+					this.addSilverZoomSlider();
 					this.addScale();
 					this.addMeasureTool();
 				}
@@ -262,6 +296,11 @@ PiLot.View.Map = (function () {
 			}
 		},
 
+		addSilverZoomSlider: function(){
+			this.silverZoomSlider = new SilverZoomSlider({ position: 'topright' }).addTo(this.leafletMap);
+			this.silverZoomSlider.on('change', this, this.silverZoomSlider_change.bind(this));
+		},
+
 		/** adds the nauticScale to the map */
 		addScale: function () {
 			this.leafletMap.addControl(new L.Control.ScaleNautic({
@@ -295,15 +334,9 @@ PiLot.View.Map = (function () {
 		/** binds some default event handlers to the map */
 		bindHandlers: function () {
 			if (this.options.persistMapState) {
-				this.leafletMap.on('zoomend', this.saveMapStatus.bind(this));
+				this.leafletMap.on('zoomend', this.leafletMap_zoomend.bind(this));
 				this.leafletMap.on('moveend', this.leafletMap_moveEnd.bind(this));
 			}
-		},
-
-		/** handles the end of map move. Sanitizes and saves the map position */
-		leafletMap_moveEnd: function () {
-			this.sanitizePosition();
-			this.saveMapStatus();
 		},
 
 		/**
@@ -325,6 +358,7 @@ PiLot.View.Map = (function () {
 		saveMapStatus: function () {
 			PiLot.Utils.Common.saveUserSetting('PiLot.View.Map.mapCenter', this.leafletMap.getCenter().wrap());
 			PiLot.Utils.Common.saveUserSetting('PiLot.View.Map.mapZoom', this.leafletMap.getZoom());
+			PiLot.Utils.Common.saveUserSetting('PiLot.View.Map.silverZoom', this.silverZoom);
 		},
 
 		/**
@@ -340,7 +374,18 @@ PiLot.View.Map = (function () {
 				this.setView(center, zoom);
 				result = true;
 			}
+			const silverZoom = PiLot.Utils.Common.loadUserSetting('PiLot.View.Map.silverZoom') || 0;
+			this.silverZoomSlider.setValue(silverZoom);
 			return result;
+		},
+
+		applySilverZoom: function(){
+			const zoom = this.leafletMap.getZoom();
+			const targetZoom = Math.round(zoom - this.silverZoom) + this.silverZoom;
+			if (Math.abs(zoom - targetZoom) > 0.001) {
+				this.leafletMap.setZoom(targetZoom);
+				this.saveMapStatus();
+			}
 		},
 
 		/**
@@ -392,6 +437,10 @@ PiLot.View.Map = (function () {
 			this.setView(pCenter, null);
 		},
 
+		setSilverZoom: function(pZoom){
+			this.silverZoom = pZoom;
+		},
+
 		/** returns the leafletMap */
 		getLeafletMap: function() {
 			return this.leafletMap;
@@ -439,6 +488,47 @@ PiLot.View.Map = (function () {
 			this.settingsContainer.hidden = false;
 		}
 	};
+
+	class SilverZoomSlider extends L.Control{
+		
+		#slider;
+		#observable;
+		
+		constructor(pOptions){
+			super(pOptions);
+			this.#observable = new PiLot.Utils.Common.Observable(['change']);			
+		}
+
+		/**
+		 * @param {String} pEvent - 'change'
+		 * @param {Object} pObserver
+		 * @param {Function} pFunction
+		 * */
+		on(pEvent, pObserver, pFunction){
+			this.#observable.addObserver(pEvent, pObserver, pFunction);
+		}
+		
+		onAdd(pMap){
+			const control = PiLot.Utils.Common.createNode(PiLot.Templates.Map.mapSilverZoomSlider);
+			this.#slider = control.querySelector('.slider');
+			this.#slider.addEventListener('input', this.slider_slide.bind(this));
+			L.DomEvent.disableScrollPropagation(control);
+			L.DomEvent.disableClickPropagation(control);
+			return control;
+		}
+
+		onRemove(pMap){}
+
+		slider_slide(pEvent){
+			const value = Number(pEvent.target.value);
+			this.#observable.fire('change', value);
+		}
+
+		setValue(pValue){
+			this.#slider.value = pValue;
+			this.#observable.fire('change', pValue);
+		}
+	}
 
 	/// Class MapContextPopup, encapsulates the context-popup on the map.
 	/// specific links can be added to the "customContent" area of the 
